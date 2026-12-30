@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -113,7 +114,7 @@ const message=document.getElementById("message");
 
 let mode="login";
 
-const VERIFY_URL="https://lordverse-nine.vercel.app/account.html?verification=1";
+const VERIFY_URL="https://lordverse-anime.vercel.app/account.html?verification=1";
 
 function showMessage(text,error=false){
 message.textContent=text;
@@ -210,7 +211,7 @@ return;
 try{
 await account.createRecovery(
 email,
-"https://lordverse-nine.vercel.app/account.html?recovery=1"
+"https://lordverse-anime.vercel.app/account.html?recovery=1"
 );
 showMessage("Şifre sıfırlama bağlantısı e-posta adresine gönderildi.");
 }catch(error){
