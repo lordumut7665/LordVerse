@@ -1,1 +1,117 @@
 
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#09090f">
+  <title>İzle — LordVerse</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="navbar">
+    <a href="index.html" class="logo">LORD<span>VERSE</span></a>
+    <form id="search-form" class="search-form">
+      <input type="search" id="search-input" placeholder="Anime ara..." autocomplete="off">
+      <button type="submit">Ara</button>
+    </form>
+    <div id="nav-account"></div>
+  </header>
+
+  <main class="detail-wrap">
+    <section class="detail-head">
+      <div class="detail-poster">
+        <img id="anime-poster" src="" alt="">
+      </div>
+      <div class="detail-info">
+        <span class="tag">LORDVERSE ANİME REHBERİ</span>
+        <h1 id="anime-title">Yükleniyor...</h1>
+        <p class="detail-sub">İzlemeye devam et veya bir bölüm seç.</p>
+      </div>
+    </section>
+
+    <section class="watch-section">
+      <div class="watch-heading">
+        <div>
+          <span class="watch-eyebrow">LORDVERSE PLAYER</span>
+          <h2>Anime İzle</h2>
+        </div>
+        <span class="player-live"><i></i> Oynatıcı</span>
+      </div>
+
+      <div class="video-player" id="player-container">
+        <div class="player-placeholder">
+          <span class="placeholder-icon">▶</span>
+          <p>İzlemek için bir bölüm seç.</p>
+        </div>
+      </div>
+
+      <div class="player-toolbar">
+        <div class="player-nav">
+          <button type="button" class="player-control" id="prev-episode" disabled>
+            <span>‹</span> Önceki
+          </button>
+          <button type="button" class="player-control next-control" id="next-episode" disabled>
+            Sonraki <span>›</span>
+          </button>
+        </div>
+
+        <div class="player-options">
+          <label class="auto-next">
+            <input type="checkbox" id="auto-next" checked>
+            <span class="toggle-ui"></span>
+            Otomatik sonraki
+          </label>
+          <button type="button" class="player-control fullscreen-btn" id="fullscreen-btn">
+            ⛶ Tam ekran
+          </button>
+        </div>
+      </div>
+
+      <div class="player-settings">
+        <div class="setting-group">
+          <span class="setting-label">GÖRÜNTÜ ORANI</span>
+          <div class="ratio-bar" id="player-ratio-bar">
+            <button type="button" data-ratio="16/9" class="active">16:9</button>
+            <button type="button" data-ratio="4/3">4:3</button>
+            <button type="button" data-ratio="21/9">21:9</button>
+            <button type="button" data-ratio="original">Orijinal</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="episode-note" id="player-status">Henüz bölüm seçilmedi.</p>
+
+      <div class="subtitle-box" id="subtitle-box" hidden>
+        <div class="subtitle-label">TÜRKÇE ALTYAZI</div>
+        <span id="subtitle-info">Altyazı hazırlanıyor...</span>
+      </div>
+    </section>
+
+    <section class="episode-section" id="episodes">
+      <div class="episode-heading">
+        <div>
+          <span class="watch-eyebrow">BÖLÜM REHBERİ</span>
+          <h2>Sezonlar ve Bölümler</h2>
+        </div>
+        <span class="episode-count" id="episode-count">Bölümler yükleniyor</span>
+      </div>
+
+      <div class="season-bar" id="season-bar" hidden></div>
+
+      <div class="episode-list" id="episode-list">
+        <p class="loading">Bölümler yükleniyor...</p>
+      </div>
+
+      <p class="episode-note" id="episodes-status"></p>
+    </section>
+  </main>
+
+  <footer>
+    <p>© 2026 LordVerse</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+  <script src="anime.js"></script>
+</body>
+</html>
