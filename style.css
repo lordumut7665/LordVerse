@@ -1494,3 +1494,21 @@ video::-webkit-media-text-track-container {
   background: #000;
   overflow: hidden;
 }
+.favorite-card-wrap {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.favorite-rank {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 5;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #7c3aed;
+  color: white;
+  font-size: 13px;
+  font-weight: 800;
+  pointer-events: none;
+}
