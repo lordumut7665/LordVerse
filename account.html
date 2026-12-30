@@ -567,7 +567,8 @@ async function loadProfile(){
 
     try{
       const response=await fetch(
-        `${PROFILE_API}?userId=${encodeURIComponent(user.$id)}`
+        `${PROFILE_API}?userId=${encodeURIComponent(user.$id)}`,
+        {cache:"no-store"}
       );
 
       const result=await response.json();
@@ -579,7 +580,54 @@ async function loadProfile(){
       profile=result.profile;
 
     }catch(error){
-      console.error("Profil yükleme hatası:",error);
+      console.error("Profil sorgulama hatası:",error);
+    }
+
+    if(!profile){
+      try{
+        const jwtResult=await account.createJWT();
+
+        const createResponse=await fetch(PROFILE_API,{
+          method:"POST",
+          headers:{
+            "Content-Type":"application/json",
+            "X-Appwrite-JWT":jwtResult.jwt
+          },
+          body:JSON.stringify({
+            userName:user.name||"Kullanıcı",
+            bio:"",
+            avatar:""
+          })
+        });
+
+        const createResult=await createResponse.json();
+
+        if(!createResponse.ok){
+          throw new Error(
+            createResult.error||"Otomatik profil oluşturulamadı."
+          );
+        }
+
+        const refreshResponse=await fetch(
+          `${PROFILE_API}?userId=${encodeURIComponent(user.$id)}`,
+          {cache:"no-store"}
+        );
+
+        const refreshResult=await refreshResponse.json();
+
+        if(!refreshResponse.ok){
+          throw new Error("Oluşturulan profil alınamadı.");
+        }
+
+        profile=refreshResult.profile;
+
+      }catch(error){
+        console.error("Otomatik profil oluşturma hatası:",error);
+        showMessage(
+          "Hesabın açıldı ancak profil otomatik oluşturulamadı: "+error.message,
+          true
+        );
+      }
     }
 
     const username=profile?.userName||user.name||"Kullanıcı";
@@ -594,6 +642,7 @@ async function loadProfile(){
 
     originalUsername=username;
     originalBio=profile?.bio||"";
+
     document.getElementById("avatar-input").value="";
     saveProfileButton.disabled=true;
 
@@ -607,7 +656,6 @@ async function loadProfile(){
       img.alt="Profil fotoğrafı";
 
       avatar.appendChild(img);
-
     }else{
       avatar.textContent=username.slice(0,2).toUpperCase();
     }
@@ -626,6 +674,7 @@ async function loadProfile(){
     document.getElementById("subtitle").textContent="Profilini düzenle.";
 
   }catch(error){
+    console.error("Hesap yükleme hatası:",error);
     localStorage.removeItem("lv:user");
     authArea.classList.remove("hidden");
     profileArea.classList.add("hidden");
@@ -718,7 +767,6 @@ document.getElementById("save-profile").addEventListener("click",async()=>{
       img.alt="Profil fotoğrafı";
 
       avatar.appendChild(img);
-
     }else{
       avatar.textContent=username.slice(0,2).toUpperCase();
     }
@@ -844,7 +892,6 @@ async function init(){
 
 init();
 </script>
-
 </body>
 </html>
 
