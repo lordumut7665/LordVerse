@@ -1552,3 +1552,22 @@ video::-webkit-media-text-track-container {
   left: 8px;
   z-index: 5;
 }
+#favorites-row .anime-card {
+  flex: 0 0 128px !important;
+  width: 128px !important;
+  min-width: 128px !important;
+}
+
+#favorites-row .anime-card img {
+  width: 100% !important;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+}
+
+@media (min-width: 768px) {
+  #favorites-row .anime-card {
+    flex-basis: 148px !important;
+    width: 148px !important;
+    min-width: 148px !important;
+  }
+}
