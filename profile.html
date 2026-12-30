@@ -1,0 +1,138 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080810">
+  <title>Profil | LordVerse</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #080810;
+      color: #fff;
+      font-family: Arial, sans-serif;
+    }
+    header {
+      padding: 20px;
+      border-bottom: 1px solid #242431;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+    header a {
+      color: white;
+      text-decoration: none;
+      font-size: 20px;
+    }
+    header strong { font-size: 21px; }
+    main {
+      width: min(600px, 92%);
+      margin: 45px auto;
+      text-align: center;
+      background: #11111c;
+      border: 1px solid #29293a;
+      border-radius: 18px;
+      padding: 35px 20px;
+    }
+    #avatar {
+      width: 115px;
+      height: 115px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #29293a;
+      border: 3px solid #7548ff;
+    }
+    #name {
+      font-size: 25px;
+      margin: 18px 0 10px;
+    }
+    #bio {
+      color: #b9b9c8;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    #status {
+      color: #aaa;
+      margin-top: 25px;
+    }
+    .back {
+      display: inline-block;
+      margin-top: 25px;
+      padding: 12px 22px;
+      background: #7548ff;
+      color: white;
+      border-radius: 9px;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="javascript:history.back()">←</a>
+    <strong>LordVerse</strong>
+  </header>
+
+  <main>
+    <img id="avatar" alt="Profil fotoğrafı">
+    <h1 id="name">Profil yükleniyor...</h1>
+    <p id="bio"></p>
+    <p id="status">Bilgiler getiriliyor...</p>
+    <a class="back" href="index.html">Ana sayfa</a>
+  </main>
+
+  <script>
+    const userId = new URLSearchParams(location.search).get("userId");
+
+    const avatar = document.getElementById("avatar");
+    const name = document.getElementById("name");
+    const bio = document.getElementById("bio");
+    const status = document.getElementById("status");
+
+    avatar.src = "https://placehold.co/200x200/29293a/ffffff?text=LV";
+
+    async function loadProfile() {
+      if (!userId) {
+        name.textContent = "Profil bulunamadı";
+        status.textContent = "Kullanıcı bilgisi eksik.";
+        return;
+      }
+
+      try {
+        const response = await fetch(
+          "/api/profiles?userId=" + encodeURIComponent(userId),
+          { cache: "no-store" }
+        );
+
+        if (!response.ok) throw new Error("Profil alınamadı.");
+
+        const data = await response.json();
+        const profile = data.profile;
+
+        if (!profile) {
+          name.textContent = "Profil bulunamadı";
+          status.textContent = "Bu kullanıcının profili henüz oluşturulmamış.";
+          return;
+        }
+
+        name.textContent = profile.userName || "İsimsiz kullanıcı";
+        bio.textContent = profile.bio || "Henüz biyografi eklenmemiş.";
+
+        if (profile.avatar) {
+          avatar.src = profile.avatar;
+        }
+
+        status.textContent = "";
+      } catch (error) {
+        name.textContent = "Bir hata oluştu";
+        status.textContent = "Profil bilgileri yüklenemedi. Daha sonra tekrar dene.";
+      }
+    }
+
+    loadProfile();
+  </script>
+</body>
+</html>
