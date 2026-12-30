@@ -494,76 +494,187 @@ async function loadAnimes({ reset = false } = {}) {
   }
 }
 
-/* EN BEĞENİLENLER */
+/* EN BEĞENİLENLER - SABİT 10 ANİME */
 
-function getAnimeTitle(item) {
-  if (!item) return "";
-
-  return (
-    item.title?.english ||
-    item.title?.romaji ||
-    item.title?.native ||
-    item.name ||
-    ""
-  );
-}
+const FAVORITE_ANIMES = [
+  {
+    title: "Fullmetal Alchemist: Brotherhood",
+    aliases: [
+      "Fullmetal Alchemist: Brotherhood",
+      "Fullmetal Alchemist Brotherhood",
+      "Hagane no Renkinjutsushi"
+    ]
+  },
+  {
+    title: "Naruto Shippuden",
+    aliases: [
+      "Naruto Shippuden",
+      "Naruto: Shippuuden"
+    ]
+  },
+  {
+    title: "One Piece",
+    aliases: [
+      "One Piece"
+    ]
+  },
+  {
+    title: "Attack on Titan",
+    aliases: [
+      "Attack on Titan",
+      "Shingeki no Kyojin"
+    ]
+  },
+  {
+    title: "Death Note",
+    aliases: [
+      "Death Note"
+    ]
+  },
+  {
+    title: "Hunter x Hunter",
+    aliases: [
+      "Hunter x Hunter",
+      "Hunter X Hunter 2011"
+    ]
+  },
+  {
+    title: "Dragon Ball Z",
+    aliases: [
+      "Dragon Ball Z",
+      "Dragonball Z"
+    ]
+  },
+  {
+    title: "Bleach",
+    aliases: [
+      "Bleach"
+    ]
+  },
+  {
+    title: "Demon Slayer",
+    aliases: [
+      "Demon Slayer",
+      "Kimetsu no Yaiba"
+    ]
+  },
+  {
+    title: "Jujutsu Kaisen",
+    aliases: [
+      "Jujutsu Kaisen"
+    ]
+  }
+];
 
 function normalizeAnimeTitle(title) {
   return String(title || "")
     .toLowerCase()
-    .replace(/[^a-z0-9ğüşıöç]/gi, "");
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]/g, "");
 }
 
-async function findAniHubAnime(title) {
-  const params = new URLSearchParams({
-    path: "/v1/animes",
-    q: title
-  });
-
-  const response = await fetch(`${API_ENDPOINT}?${params}`);
-
-  if (!response.ok) return null;
-
-  const json = await response.json();
+function extractAnimeItems(json) {
   const data = json?.data || json?.veri || json;
 
-  const items = Array.isArray(data)
-    ? data
-    : data?.items || data?.animes || data?.results || [];
+  if (Array.isArray(data)) return data;
 
-  const wanted = normalizeAnimeTitle(title);
-
-  return items.find(item => {
-    const names = [
-      item.title,
-      item.name,
-      item.titleEnglish,
-      item.titleOriginal
-    ];
-
-    return names.some(name =>
-      typeof name === "string" &&
-      normalizeAnimeTitle(name) === wanted
-    );
-  }) || null;
+  return (
+    data?.items ||
+    data?.animes ||
+    data?.results ||
+    data?.data ||
+    []
+  );
 }
 
-function renderFavoriteCard(anime, index) {
-  const title = getAnimeTitle(anime);
-  const anihub = anime.anihub;
+function getAnimeNames(item) {
+  const title = item?.title;
 
-  const poster =
-    getPosterKey(anihub) ||
-    anime.coverImage?.extraLarge ||
-    anime.coverImage?.large ||
-    "";
+  return [
+    typeof title === "string" ? title : "",
+    title?.english,
+    title?.romaji,
+    title?.native,
+    item?.name,
+    item?.titleEnglish,
+    item?.titleOriginal,
+    item?.originalTitle
+  ].filter(Boolean);
+}
+
+function matchFavoriteAnime(item, aliases) {
+  const wanted = aliases.map(normalizeAnimeTitle);
+  const names = getAnimeNames(item).map(normalizeAnimeTitle);
+
+  // Önce tam eşleşme
+  const exactMatch = names.some(name => wanted.includes(name));
+
+  if (exactMatch) return true;
+
+  // Sonra güvenli kısmi eşleşme
+  return names.some(name =>
+    wanted.some(alias =>
+      alias.length >= 8 &&
+      name.length >= 8 &&
+      (name.includes(alias) || alias.includes(name))
+    )
+  );
+}
+
+async function findAniHubAnime(aliases) {
+  for (const title of aliases) {
+    try {
+      const params = new URLSearchParams({
+        path: "/v1/animes",
+        q: title
+      });
+
+      const response = await fetch(`${API_ENDPOINT}?${params}`);
+
+      if (!response.ok) continue;
+
+      const json = await response.json();
+      const items = extractAnimeItems(json);
+
+      if (!Array.isArray(items)) continue;
+
+      const found = items.find(item =>
+        matchFavoriteAnime(item, aliases)
+      );
+
+      if (found && (found.id || found.animeId)) {
+        return found;
+      }
+
+    } catch (error) {
+      console.warn("AniHub anime araması başarısız:", title, error);
+    }
+  }
+
+  return null;
+}
+
+async function getFavoritePoster(anime, anihub) {
+  const anihubPoster = getPosterKey(anihub);
+
+  if (anihubPoster) {
+    return anihubPoster;
+  }
+
+  return await fetchAniListPoster(anime.title);
+}
+
+async function renderFavoriteCard(anime, index) {
+  const anihub = anime.anihub;
+  const poster = await getFavoritePoster(anime, anihub);
 
   if (anihub && (anihub.id || anihub.animeId)) {
     const item = {
       ...anihub,
       id: anihub.id || anihub.animeId,
-      title,
-      posterKey: poster,
+      title: anime.title,
+      posterKey: poster || "",
       slug: anihub.slug || ""
     };
 
@@ -580,16 +691,20 @@ function renderFavoriteCard(anime, index) {
       <div class="anime-card">
         <div class="poster-wrap">
           <img
-            src="${escapeHTML(poster || placeholderDataUri(title))}"
-            alt="${escapeHTML(title)}"
+            src="${escapeHTML(
+              poster
+                ? posterUrl(poster)
+                : placeholderDataUri(anime.title)
+            )}"
+            alt="${escapeHTML(anime.title)}"
             loading="lazy"
-            onerror="this.onerror=null;this.src='${placeholderDataUri(title)}'"
+            onerror="this.onerror=null;this.src='${placeholderDataUri(anime.title)}'"
           >
         </div>
         <div class="card-info">
-          <div class="card-title">${escapeHTML(title)}</div>
+          <div class="card-title">${escapeHTML(anime.title)}</div>
           <div class="card-meta">
-            <span class="badge">AniList</span>
+            <span class="badge">AniHub'da bulunamadı</span>
           </div>
         </div>
       </div>
@@ -605,87 +720,28 @@ async function loadFavorites() {
 
   try {
     favoritesRow.innerHTML =
-      '<p class="loading">En beğenilen animeler yükleniyor...</p>';
+      '<p class="loading">En iyi 10 anime yükleniyor...</p>';
 
-    const query = `
-      query {
-        Page(page: 1, perPage: 10) {
-          media(
-            type: ANIME
-            sort: SCORE_DESC
-            isAdult: false
-          ) {
-            id
-            title {
-              romaji
-              english
-              native
-            }
-            averageScore
-            coverImage {
-              large
-              extraLarge
-            }
-          }
-        }
-      }
-    `;
-
-    const response = await fetch(ANILIST_API, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json"
-      },
-      body: JSON.stringify({ query })
-    });
-
-    if (!response.ok) {
-      throw new Error(`AniList HTTP ${response.status}`);
-    }
-
-    const json = await response.json();
-
-    if (json.errors?.length) {
-      throw new Error(json.errors[0].message || "AniList sorgu hatası.");
-    }
-
-    const animeList = json?.data?.Page?.media || [];
-
-    if (!animeList.length) {
-      throw new Error("AniList anime listesi boş döndü.");
-    }
-
+    // 10 animeyi AniHub'da ara
     const results = await Promise.all(
-      animeList.map(async anime => {
-        const titles = [
-          anime.title?.english,
-          anime.title?.romaji,
-          anime.title?.native
-        ].filter(Boolean);
-
-        let anihubAnime = null;
-
-        for (const title of titles) {
-          try {
-            anihubAnime = await findAniHubAnime(title);
-
-            if (anihubAnime) break;
-          } catch (error) {
-            console.warn("AniHub araması başarısız:", title, error);
-          }
-        }
+      FAVORITE_ANIMES.map(async anime => {
+        const anihub = await findAniHubAnime(anime.aliases);
 
         return {
           ...anime,
-          anihub: anihubAnime
+          anihub
         };
       })
     );
 
-    favoritesRow.innerHTML = results
-      .map((anime, index) => renderFavoriteCard(anime, index))
-      .join("");
+    // Posterleri hazırla ve kartları oluştur
+    const cards = await Promise.all(
+      results.map((anime, index) =>
+        renderFavoriteCard(anime, index)
+      )
+    );
+
+    favoritesRow.innerHTML = cards.join("");
 
   } catch (error) {
     console.error("En beğenilenler yüklenemedi:", error);
