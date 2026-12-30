@@ -158,8 +158,9 @@ input:focus{
 }
 
 .submit:disabled{
-  opacity:.6;
-  cursor:wait;
+  opacity:.4;
+  cursor:not-allowed;
+  filter:grayscale(.5);
 }
 
 .forgot{
@@ -309,7 +310,6 @@ footer{
   </div>
 
   <div id="auth-area">
-
     <div class="tabs">
       <button class="tab active" id="login-tab" type="button">Giriş Yap</button>
       <button class="tab" id="register-tab" type="button">Kayıt Ol</button>
@@ -356,7 +356,7 @@ footer{
       <textarea id="edit-bio" maxlength="250" rows="4"
         placeholder="Kendinden biraz bahset..."></textarea>
 
-      <button class="submit" id="save-profile" type="button">
+      <button class="submit" id="save-profile" type="button" disabled>
         Değişiklikleri Kaydet
       </button>
 
@@ -406,6 +406,11 @@ let mode="login";
 let currentUser=null;
 let currentAvatar="";
 
+let originalUsername="";
+let originalBio="";
+
+const saveProfileButton=document.getElementById("save-profile");
+
 const VERIFY_URL="https://lordverse-anime.vercel.app/account.html?verification=1";
 
 function showMessage(text,error=false){
@@ -416,6 +421,23 @@ function showMessage(text,error=false){
 function clearMessage(){
   message.className="message";
 }
+
+function checkProfileChanges(){
+  const username=document.getElementById("edit-username").value.trim();
+  const bio=document.getElementById("edit-bio").value.trim();
+  const hasFile=document.getElementById("avatar-input").files.length>0;
+
+  const changed=
+    username!==originalUsername ||
+    bio!==originalBio ||
+    hasFile;
+
+  saveProfileButton.disabled=!changed;
+}
+
+document.getElementById("edit-username").addEventListener("input",checkProfileChanges);
+document.getElementById("edit-bio").addEventListener("input",checkProfileChanges);
+document.getElementById("avatar-input").addEventListener("change",checkProfileChanges);
 
 function setMode(next){
   mode=next;
@@ -570,6 +592,11 @@ async function loadProfile(){
     document.getElementById("edit-username").value=username;
     document.getElementById("edit-bio").value=profile?.bio||"";
 
+    originalUsername=username;
+    originalBio=profile?.bio||"";
+    document.getElementById("avatar-input").value="";
+    saveProfileButton.disabled=true;
+
     const avatar=document.getElementById("avatar");
 
     if(currentAvatar){
@@ -606,7 +633,7 @@ async function loadProfile(){
 }
 
 document.getElementById("save-profile").addEventListener("click",async()=>{
-  const button=document.getElementById("save-profile");
+  const button=saveProfileButton;
 
   const username=document.getElementById("edit-username").value.trim();
   const bio=document.getElementById("edit-bio").value.trim();
@@ -705,14 +732,19 @@ document.getElementById("save-profile").addEventListener("click",async()=>{
 
     document.getElementById("avatar-input").value="";
 
+    originalUsername=username;
+    originalBio=bio;
+
+    checkProfileChanges();
+
     showMessage("Profilin başarıyla güncellendi!");
 
   }catch(error){
     showMessage(error.message||"Profil kaydedilemedi.",true);
 
   }finally{
-    button.disabled=false;
     button.textContent="Değişiklikleri Kaydet";
+    checkProfileChanges();
   }
 });
 
@@ -724,6 +756,10 @@ document.getElementById("logout-button").addEventListener("click",async()=>{
 
     currentUser=null;
     currentAvatar="";
+    originalUsername="";
+    originalBio="";
+
+    saveProfileButton.disabled=true;
 
     profileArea.classList.add("hidden");
     authArea.classList.remove("hidden");
@@ -811,3 +847,4 @@ init();
 
 </body>
 </html>
+
