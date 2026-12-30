@@ -1,4 +1,7 @@
 
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+
 const BASE_URL = "https://api.anihub.com.tr";
 const HOME_URL = "https://anihub.com.tr/";
 
@@ -39,10 +42,15 @@ async function fetchSafe(url, options = {}, timeout = 30000) {
   const timer = setTimeout(() => controller.abort(), timeout);
 
   try {
-    return await fetch(url, {
+    const response = await fetch(url, {
       ...options,
       signal: controller.signal
     });
+
+    return response;
+  } catch (error) {
+    clearTimeout(timer);
+    throw error;
   } finally {
     clearTimeout(timer);
   }
@@ -132,7 +140,8 @@ function extractCards(html) {
       "";
 
     const alt =
-      imageAttrs.match(/\balt\s*=\s*["']([^"']+)["']/i)?.[1] || "";
+      imageAttrs.match(/\balt\s*=\s*["']([^"']+)["']/i)?.[1] ||
+      "";
 
     const titleAttr =
       attrs.match(/\btitle\s*=\s*["']([^"']+)["']/i)?.[1] ||
@@ -244,7 +253,6 @@ function rewritePlaylist(content, originalUrl, req) {
 
     if (!trimmed) return line;
 
-    // Altyazı ve şifreleme anahtarı gibi URI alanları
     if (trimmed.startsWith("#")) {
       return line.replace(/URI="([^"]+)"/g, (_, uri) => {
         try {
@@ -265,7 +273,6 @@ function rewritePlaylist(content, originalUrl, req) {
       });
     }
 
-    // Video parçaları ve alt playlist adresleri
     try {
       const absolute = new URL(trimmed, originalUrl).href;
       const parsed = new URL(absolute);
@@ -371,12 +378,12 @@ async function handleStream(req, res, params) {
     target.href,
     {
       method: "GET",
-      headers
+      headers,
+      redirect: "follow"
     },
     30000
   );
 
-  // Yönlendirme sonrası da izin verilen CDN alan adında kal.
   const finalUrl = response.url || target.href;
   const finalTarget = new URL(finalUrl);
 
@@ -384,6 +391,8 @@ async function handleStream(req, res, params) {
     finalTarget.protocol !== "https:" ||
     !isAllowedHost(finalTarget.hostname)
   ) {
+    await response.body?.cancel();
+
     return json(res, 403, {
       success: false,
       error: "Video CDN yönlendirmesine izin verilmiyor."
@@ -440,15 +449,28 @@ async function handleStream(req, res, params) {
     }
   }
 
-  if (!response.ok) {
-    return res.send(
-      Buffer.from(await response.arrayBuffer())
-    );
+  if (!response.body) {
+    return res.end();
   }
 
-  return res.send(
-    Buffer.from(await response.arrayBuffer())
-  );
+  try {
+    const readable = Readable.fromWeb(response.body);
+
+    await pipeline(readable, res);
+  } catch (error) {
+    console.error("Video akış aktarım hatası:", error);
+
+    if (!res.headersSent) {
+      return json(res, 502, {
+        success: false,
+        error: "Video akışı aktarılamadı."
+      });
+    }
+
+    if (!res.destroyed) {
+      res.destroy(error);
+    }
+  }
 }
 
 async function handleApiProxy(req, res, params) {
