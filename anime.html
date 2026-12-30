@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -8,7 +9,6 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
   <header class="navbar">
     <a href="index.html" class="logo">LORD<span>VERSE</span></a>
     <form id="search-form" class="search-form">
@@ -19,7 +19,6 @@
   </header>
 
   <main class="detail-wrap">
-
     <section class="detail-head">
       <div class="detail-poster">
         <img id="anime-poster" src="" alt="">
@@ -92,19 +91,16 @@
       </div>
       <p class="episode-note" id="episodes-status"></p>
     </section>
-
   </main>
 
   <footer>
     <p>© 2026 LordVerse</p>
   </footer>
 
-  <!-- Yorumlar yüzen buton -->
   <button type="button" class="comments-fab" id="comments-fab">
     💬 <span id="comments-count">0</span>
   </button>
 
-  <!-- Yorumlar modal panel -->
   <div class="comments-modal" id="comments-modal" aria-hidden="true">
     <div class="comments-modal-backdrop" id="comments-backdrop"></div>
     <div class="comments-modal-panel" role="dialog" aria-modal="true" aria-label="Yorumlar">
@@ -116,7 +112,6 @@
         </div>
         <button type="button" class="comments-modal-close" id="comments-close" aria-label="Kapat">✕</button>
       </div>
-
       <div class="comments-list" id="comment-list">
         <p class="empty">Henüz yorum yok. İlk yorumu sen yaz!</p>
       </div>
@@ -129,7 +124,8 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/appwrite@17.0.0"></script>
   <script src="anime.js"></script>
-
+  <script src="library.js"></script>
 </body>
 </html>
