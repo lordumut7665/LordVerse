@@ -1,77 +1,24 @@
+
 (() => {
   "use strict";
 
   const ENDPOINT = "https://fra.cloud.appwrite.io/v1";
   const PROJECT = "6b341a5900379a8cf438";
-  const SDK_URL = "https://cdn.jsdelivr.net/npm/appwrite@17.0.0";
+  const PREF_KEY = "lordverseLibrary";
 
-  const WATCHED_KEY = "lvWatched";
-  const FAVORITES_KEY = "lvFavorites";
+  const { Client, Account } = Appwrite;
+  const client = new Client().setEndpoint(ENDPOINT).setProject(PROJECT);
+  const account = new Account(client);
+
+  let currentLibrary = { watched: [], favorites: [] };
+  let currentUser = null;
+  let activeTab = "watched";
+  let currentPage = 1;
   const PAGE_SIZE = 6;
 
-  let client;
-  let account;
-  let prefs = {};
-  let watched = [];
-  let favorites = [];
-  let currentUser = null;
-  let accountBuilt = false;
-
-  function loadSDK() {
-    return new Promise((resolve, reject) => {
-      if (window.Appwrite) {
-        resolve();
-        return;
-      }
-
-      const script = document.createElement("script");
-      script.src = SDK_URL;
-      script.onload = resolve;
-      script.onerror = () => reject(new Error("Appwrite yüklenemedi."));
-      document.head.appendChild(script);
-    });
-  }
-
-  async function connect() {
-    await loadSDK();
-
-    if (!account) {
-      client = new Appwrite.Client()
-        .setEndpoint(ENDPOINT)
-        .setProject(PROJECT);
-
-      account = new Appwrite.Account(client);
-    }
-
-    currentUser = await account.get();
-    prefs = await account.getPrefs();
-
-    watched = Array.isArray(prefs[WATCHED_KEY])
-      ? prefs[WATCHED_KEY]
-      : [];
-
-    favorites = Array.isArray(prefs[FAVORITES_KEY])
-      ? prefs[FAVORITES_KEY]
-      : [];
-
-    return currentUser;
-  }
-
-  async function saveLists() {
-    const latest = await account.getPrefs();
-
-    prefs = {
-      ...latest,
-      [WATCHED_KEY]: watched.slice(0, 100),
-      [FAVORITES_KEY]: favorites.slice(0, 100)
-    };
-
-    await account.updatePrefs(prefs);
-  }
-
-  function animeKey(item) {
-    return String(item.id || item.slug || item.title || "");
-  }
+  const params = new URLSearchParams(location.search);
+  const isAnimePage = !!document.getElementById("anime-title");
+  const isAccountPage = !!document.getElementById("profile-area");
 
   function escapeHTML(value) {
     return String(value || "").replace(/[&<>"']/g, char => ({
@@ -83,663 +30,466 @@
     })[char]);
   }
 
-  function posterURL(key) {
-    if (!key) return "";
-    if (/^https?:\/\//i.test(key)) return key;
+  function getAnimeData() {
+    const title = document.getElementById("anime-title")?.textContent?.trim()
+      || params.get("title")
+      || "Anime";
 
-    return `https://cdn.anihub.com.tr/${String(key).replace(/^\//, "")}`;
-  }
-
-  function animeURL(item) {
-    const params = new URLSearchParams();
-
-    if (item.id) params.set("id", item.id);
-    if (item.slug) params.set("slug", item.slug);
-    if (item.title) params.set("title", item.title);
-    if (item.posterKey) params.set("poster", item.posterKey);
-
-    return `anime.html?${params.toString()}`;
-  }
-
-  function makeCurrentAnime() {
-    const params = new URLSearchParams(location.search);
+    const id = params.get("id") || params.get("slug") || title;
+    const poster = document.getElementById("anime-poster")?.src || "";
 
     return {
-      id: params.get("id") || "",
+      id: String(id),
+      title: title,
+      poster: poster,
       slug: params.get("slug") || "",
-      title: params.get("title") || "Anime",
-      posterKey: params.get("poster") || "",
-      updatedAt: Date.now()
+      addedAt: Date.now()
     };
   }
 
-  function showLoginMessage() {
-    alert("Bu özelliği kullanmak için giriş yapmalısın.");
-    location.href = "account.html";
+  function normalizeLibrary(value) {
+    return {
+      watched: Array.isArray(value?.watched) ? value.watched : [],
+      favorites: Array.isArray(value?.favorites) ? value.favorites : []
+    };
   }
 
-  async function toggleItem(type, item) {
-    if (!currentUser) {
-      showLoginMessage();
-      return;
-    }
-
-    const list = type === "watched" ? watched : favorites;
-    const key = animeKey(item);
-    const exists = list.some(x => animeKey(x) === key);
-
-    if (exists) {
-      if (type === "watched") {
-        watched = watched.filter(x => animeKey(x) !== key);
-      } else {
-        favorites = favorites.filter(x => animeKey(x) !== key);
-      }
-    } else {
-      const updated = {
-        ...item,
-        updatedAt: Date.now()
-      };
-
-      if (type === "watched") {
-        watched = [updated, ...watched.filter(x => animeKey(x) !== key)];
-      } else {
-        favorites = [updated, ...favorites.filter(x => animeKey(x) !== key)];
-      }
-    }
-
-    await saveLists();
-
-    if (type === "watched") {
-      updateAnimeButtons();
-    } else {
-      updateAnimeButtons();
-    }
-
-    renderAccountLists();
+  async function loadLibrary() {
+    currentUser = await account.get();
+    const prefs = await account.getPrefs();
+    currentLibrary = normalizeLibrary(prefs[PREF_KEY]);
+    return currentLibrary;
   }
 
-  function updateAnimeButtons() {
-    const item = makeCurrentAnime();
-    const key = animeKey(item);
+  async function saveLibrary() {
+    const prefs = await account.getPrefs();
 
-    const watchedButton = document.getElementById("lv-watched-button");
-    const favoriteButton = document.getElementById("lv-favorite-button");
-
-    if (watchedButton) {
-      const active = watched.some(x => animeKey(x) === key);
-      watchedButton.textContent = active ? "✓ İzledim" : "✓ İzledim";
-      watchedButton.classList.toggle("active", active);
-    }
-
-    if (favoriteButton) {
-      const active = favorites.some(x => animeKey(x) === key);
-      favoriteButton.textContent = active
-        ? "♥ Favorilerde"
-        : "♡ Favorilere Ekle";
-
-      favoriteButton.classList.toggle("active", active);
-    }
+    await account.updatePrefs({
+      ...prefs,
+      [PREF_KEY]: currentLibrary
+    });
   }
 
-  async function setupAnimePage() {
-    const title = document.getElementById("anime-title");
-    const detail = document.querySelector(".detail-head");
-
-    if (!title || !detail) return;
-
-    const actions = document.createElement("section");
-    actions.className = "lv-anime-actions";
-    actions.innerHTML = `
-      <button type="button" id="lv-watched-button">
-        ✓ İzledim
-      </button>
-      <button type="button" id="lv-favorite-button">
-        ♡ Favorilere Ekle
-      </button>
-      <p id="lv-action-message"></p>
-    `;
-
-    detail.insertAdjacentElement("afterend", actions);
-
-    document.getElementById("lv-watched-button")
-      .addEventListener("click", async () => {
-        try {
-          await toggleItem("watched", makeCurrentAnime());
-          showActionMessage("İzlenen animeler listen güncellendi.");
-        } catch (error) {
-          showActionMessage(error.message || "Kaydedilemedi.");
-        }
-      });
-
-    document.getElementById("lv-favorite-button")
-      .addEventListener("click", async () => {
-        try {
-          await toggleItem("favorites", makeCurrentAnime());
-          showActionMessage("Favori listen güncellendi.");
-        } catch (error) {
-          showActionMessage(error.message || "Kaydedilemedi.");
-        }
-      });
-
-    try {
-      await connect();
-      updateAnimeButtons();
-    } catch {
-      currentUser = null;
-    }
-  }
-
-  function showActionMessage(message) {
-    const element = document.getElementById("lv-action-message");
-    if (element) element.textContent = message;
-  }
-
-  function addDashboardStyles() {
-    if (document.getElementById("lv-library-styles")) return;
+  function addStyles() {
+    if (document.getElementById("lv-library-style")) return;
 
     const style = document.createElement("style");
-    style.id = "lv-library-styles";
-
+    style.id = "lv-library-style";
     style.textContent = `
-      .lv-anime-actions {
-        display:flex;
+      .lv-actions{
+        display:flex;gap:12px;flex-wrap:wrap;margin:22px 0 28px;
+      }
+      .lv-action{
+        min-height:46px;padding:0 20px;border-radius:13px;
+        border:1px solid #49306d;background:#171225;color:#e8dcff;
+        font-weight:800;font-size:14px;cursor:pointer;
+        transition:.2s;display:flex;align-items:center;gap:9px;
+      }
+      .lv-action:hover{transform:translateY(-2px);border-color:#a56aff}
+      .lv-action.active{
+        color:white;background:linear-gradient(110deg,#8d45f5,#6330bd);
+        border-color:#a56aff;box-shadow:0 8px 25px #8d45f533;
+      }
+      .lv-action:disabled{opacity:.6;cursor:wait}
+      .lv-library-message{
+        width:100%;font-size:12px;color:#c8b3ed;margin-top:2px;
+      }
+      .lv-profile-hero{
+        position:relative;overflow:hidden;border-radius:20px;
+        padding:30px;background:
+        radial-gradient(ellipse at 80% 0%,#7542ad77,transparent 55%),
+        linear-gradient(120deg,#211331,#100e1c 70%);
+        border:1px solid #ffffff12;margin-bottom:22px;
+      }
+      .lv-profile-hero:after{
+        content:"";position:absolute;width:220px;height:220px;
+        border:1px solid #ffffff12;border-radius:50%;
+        right:-70px;top:-110px;pointer-events:none;
+      }
+      .lv-profile-identity{
+        display:flex;align-items:center;gap:20px;position:relative;z-index:1;
+      }
+      .lv-profile-identity .avatar{
+        width:94px;height:94px;flex:0 0 94px;margin:0;
+      }
+      .lv-profile-identity h2{font-size:25px;margin:0 0 7px}
+      .lv-profile-identity p{margin:0;color:#b9accd;font-size:13px}
+      .lv-member-tag{
+        display:inline-flex;margin-top:10px;padding:6px 11px;
+        border-radius:30px;background:#8e4bea2b;color:#d8baff;
+        font-size:10px;font-weight:900;letter-spacing:1px;
+      }
+      .lv-stats{
+        display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:14px;margin:20px 0 28px;
+      }
+      .lv-stat{
+        padding:20px;border-radius:16px;background:#151222;
+        border:1px solid #ffffff10;
+      }
+      .lv-stat span{display:block;color:#aaa0bb;font-size:12px}
+      .lv-stat strong{display:block;font-size:27px;margin-top:7px;color:#fff}
+      .lv-library{
+        padding:22px;border:1px solid #ffffff12;
+        border-radius:18px;background:#100f19;margin:0 0 25px;
+      }
+      .lv-library-head{
+        display:flex;justify-content:space-between;align-items:center;
+        gap:12px;flex-wrap:wrap;margin-bottom:20px;
+      }
+      .lv-library-head h3{font-size:20px;margin:0}
+      .lv-tabs{display:flex;gap:8px}
+      .lv-tab{
+        border:1px solid #ffffff16;background:#171421;color:#bcb2ca;
+        border-radius:10px;padding:9px 13px;font-weight:800;cursor:pointer;
+      }
+      .lv-tab.active{background:#703ac0;color:white;border-color:#9b63e8}
+      .lv-grid{
+        display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;
+      }
+      .lv-card{
+        overflow:hidden;border-radius:13px;background:#191624;
+        border:1px solid #ffffff12;min-width:0;
+      }
+      .lv-card img{
+        display:block;width:100%;aspect-ratio:3/4;object-fit:cover;
+        background:#242033;
+      }
+      .lv-card-info{padding:11px}
+      .lv-card-title{
+        font-size:13px;font-weight:800;color:#f3edff;
+        white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+      }
+      .lv-card-remove{
+        width:100%;margin-top:9px;padding:8px;border-radius:8px;
+        background:#352033;border:1px solid #69364f;color:#ffb9cf;
+        font-size:11px;font-weight:800;cursor:pointer;
+      }
+      .lv-empty{
+        grid-column:1/-1;text-align:center;padding:35px 15px;
+        border:1px dashed #ffffff20;border-radius:13px;color:#a69bb8;
+        font-size:13px;line-height:1.7;
+      }
+      .lv-pages{
+        display:flex;justify-content:center;gap:7px;margin-top:20px;
         flex-wrap:wrap;
-        gap:12px;
-        margin:20px 0 28px;
       }
-
-      .lv-anime-actions button {
-        flex:1;
-        min-width:145px;
-        padding:14px 16px;
-        border-radius:12px;
-        border:1px solid #7042b8;
-        background:#171124;
-        color:#e8d9ff;
-        font-weight:800;
-        font-size:14px;
-        cursor:pointer;
+      .lv-page{
+        min-width:36px;height:36px;border-radius:9px;
+        border:1px solid #ffffff18;background:#191624;color:#ddd;
+        cursor:pointer;font-weight:800;
       }
-
-      .lv-anime-actions button.active {
-        background:linear-gradient(110deg,#914cff,#6332c4);
-        color:white;
-      }
-
-      #lv-action-message {
-        width:100%;
-        color:#bda2e8;
-        font-size:12px;
-      }
-
-      #profile-area.lv-account-ready {
-        text-align:left;
-      }
-
-      .lv-hero {
-        position:relative;
-        display:flex;
-        align-items:flex-end;
-        gap:22px;
-        min-height:260px;
-        padding:28px;
-        margin:25px 0;
-        overflow:hidden;
-        border-radius:24px;
-        border:1px solid rgba(255,255,255,.1);
-        background:
-          radial-gradient(ellipse at 90% 10%,#54247c 0%,transparent 55%),
-          linear-gradient(135deg,#090811,#171025 70%,#090811);
-      }
-
-      .lv-hero .avatar {
-        flex:none;
-        width:125px;
-        height:125px;
-        margin:0;
-        border:3px solid #a66aff;
-        box-shadow:0 0 25px #914cff55;
-        font-size:38px;
-      }
-
-      .lv-hero-info {
-        min-width:0;
-      }
-
-      .lv-hero-info h2 {
-        font-size:25px;
-        overflow-wrap:anywhere;
-      }
-
-      .lv-hero-info p {
-        color:#aaa4bb;
-        margin-top:8px;
-        overflow-wrap:anywhere;
-      }
-
-      .lv-member {
-        display:inline-block;
-        margin-top:15px;
-        padding:9px 14px;
-        border:1px solid #7042b8;
-        border-radius:30px;
-        background:#2a1742;
-        color:#d9baff;
-        font-size:12px;
-        font-weight:800;
-      }
-
-      .lv-stats {
-        display:grid;
-        grid-template-columns:1fr 1fr;
-        gap:14px;
-        margin:22px 0;
-      }
-
-      .lv-stat {
-        padding:20px 12px;
-        text-align:center;
-        border:1px solid rgba(255,255,255,.1);
-        border-radius:18px;
-        background:#11101d;
-      }
-
-      .lv-stat strong {
-        display:block;
-        color:#c18cff;
-        font-size:27px;
-        margin-bottom:8px;
-      }
-
-      .lv-stat span {
-        color:#aaa4bb;
-        font-size:13px;
-      }
-
-      .lv-panel {
-        padding:24px;
-        margin:22px 0;
-        border:1px solid rgba(255,255,255,.1);
-        border-radius:20px;
-        background:#11101d;
-      }
-
-      .lv-panel h2 {
-        font-size:21px;
-        margin-bottom:18px;
-      }
-
-      .lv-bio {
-        color:#bcb6ca;
-        line-height:1.7;
-        white-space:pre-wrap;
-      }
-
-      .lv-library-grid {
-        display:grid;
-        grid-template-columns:repeat(3,minmax(0,1fr));
-        gap:14px;
-      }
-
-      .lv-library-card {
-        min-width:0;
-        overflow:hidden;
-        border:1px solid rgba(255,255,255,.09);
-        border-radius:14px;
-        background:#0b0a13;
-        color:white;
-        text-decoration:none;
-      }
-
-      .lv-library-card img {
-        display:block;
-        width:100%;
-        aspect-ratio:2/3;
-        object-fit:cover;
-        background:#20172e;
-      }
-
-      .lv-library-card strong {
-        display:block;
-        padding:10px;
-        font-size:13px;
-        line-height:1.4;
-        overflow-wrap:anywhere;
-      }
-
-      .lv-empty {
-        padding:22px 10px;
-        color:#9993aa;
-        text-align:center;
-        border:1px dashed #383044;
-        border-radius:14px;
-        grid-column:1/-1;
-      }
-
-      .lv-pagination {
-        display:flex;
-        justify-content:center;
-        align-items:center;
-        gap:12px;
-        margin-top:20px;
-      }
-
-      .lv-pagination button {
-        border:1px solid #68409c;
-        border-radius:9px;
-        background:#211632;
-        color:white;
-        padding:9px 15px;
-        cursor:pointer;
-      }
-
-      .lv-pagination button:disabled {
-        opacity:.35;
-        cursor:not-allowed;
-      }
-
-      .lv-pagination span {
-        color:#c8b4e4;
-        font-size:13px;
-      }
-
-      .lv-editor-details {
-        margin-top:25px;
-        padding:18px;
-        border:1px solid rgba(255,255,255,.1);
-        border-radius:15px;
-        background:#0e0d18;
-      }
-
-      .lv-editor-details summary {
-        color:#d7baff;
-        font-weight:800;
-        cursor:pointer;
-      }
-
-      .lv-editor-details .profile-editor {
-        margin-top:15px;
-      }
-
-      #profile-area .logout {
-        margin-top:22px;
-      }
-
-      @media(max-width:560px) {
-        .lv-hero {
-          min-height:230px;
-          padding:20px;
-          gap:16px;
-        }
-
-        .lv-hero .avatar {
-          width:100px;
-          height:100px;
-        }
-
-        .lv-hero-info h2 {
-          font-size:20px;
-        }
-
-        .lv-library-grid {
-          grid-template-columns:repeat(2,minmax(0,1fr));
-        }
-
-        .lv-panel {
-          padding:18px;
-        }
+      .lv-page.active{background:#7942c8;border-color:#a56aff}
+      @media(max-width:650px){
+        .lv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+        .lv-profile-hero{padding:22px 17px}
+        .lv-profile-identity{gap:13px}
+        .lv-profile-identity .avatar{width:72px;height:72px;flex-basis:72px}
+        .lv-profile-identity h2{font-size:20px}
+        .lv-library{padding:15px}
       }
     `;
-
     document.head.appendChild(style);
   }
 
-  const pages = {
-    watched: 1,
-    favorites: 1
-  };
+  function createAnimeButtons() {
+    const detail = document.querySelector(".detail-head");
+    if (!detail || document.querySelector(".lv-actions")) return;
 
-  function renderList(type, list) {
-    const grid = document.getElementById(`lv-${type}-grid`);
-    const pagination = document.getElementById(`lv-${type}-pagination`);
+    const area = document.createElement("div");
+    area.className = "lv-actions";
+    area.innerHTML = `
+      <button type="button" class="lv-action" id="lv-watched">
+        ✓ İzledim
+      </button>
+      <button type="button" class="lv-action" id="lv-favorite">
+        ♡ Favorilere Ekle
+      </button>
+      <div class="lv-library-message" id="lv-action-message"></div>
+    `;
 
-    if (!grid || !pagination) return;
+    detail.insertAdjacentElement("afterend", area);
 
-    const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+    document.getElementById("lv-watched").addEventListener("click", () => {
+      toggleAnime("watched");
+    });
 
-    pages[type] = Math.min(pages[type], totalPages);
+    document.getElementById("lv-favorite").addEventListener("click", () => {
+      toggleAnime("favorites");
+    });
+  }
 
-    const start = (pages[type] - 1) * PAGE_SIZE;
+  function updateAnimeButtons() {
+    const anime = getAnimeData();
+
+    const watched = currentLibrary.watched.some(x => x.id === anime.id);
+    const favorite = currentLibrary.favorites.some(x => x.id === anime.id);
+
+    const watchedButton = document.getElementById("lv-watched");
+    const favoriteButton = document.getElementById("lv-favorite");
+
+    if (watchedButton) {
+      watchedButton.classList.toggle("active", watched);
+      watchedButton.textContent = watched ? "✓ İzlenenlerden Çıkar" : "✓ İzledim";
+    }
+
+    if (favoriteButton) {
+      favoriteButton.classList.toggle("active", favorite);
+      favoriteButton.textContent = favorite ? "♥ Favorilerden Çıkar" : "♡ Favorilere Ekle";
+    }
+  }
+
+  async function toggleAnime(type) {
+    const message = document.getElementById("lv-action-message");
+    const buttons = document.querySelectorAll(".lv-action");
+    const anime = getAnimeData();
+
+    if (!currentUser) {
+      if (message) message.textContent = "Bu özelliği kullanmak için giriş yapmalısın.";
+      return;
+    }
+
+    buttons.forEach(button => button.disabled = true);
+
+    try {
+      const list = currentLibrary[type];
+      const exists = list.some(item => item.id === anime.id);
+
+      if (exists) {
+        currentLibrary[type] = list.filter(item => item.id !== anime.id);
+      } else {
+        currentLibrary[type] = [
+          anime,
+          ...list.filter(item => item.id !== anime.id)
+        ];
+      }
+
+      await saveLibrary();
+      updateAnimeButtons();
+
+      if (message) {
+        message.textContent = exists
+          ? "Listenden kaldırıldı."
+          : "Hesabına başarıyla kaydedildi.";
+      }
+    } catch (error) {
+      try {
+        await loadLibrary();
+        updateAnimeButtons();
+      } catch {}
+
+      if (message) {
+        message.textContent = "Kaydedilemedi: " + error.message;
+      }
+    } finally {
+      buttons.forEach(button => button.disabled = false);
+    }
+  }
+
+  function buildAccountLibrary() {
+    const profile = document.getElementById("profile-area");
+    if (!profile || document.getElementById("lv-account-library")) return;
+
+    const avatar = document.getElementById("avatar");
+    const name = document.getElementById("profile-name");
+    const email = document.getElementById("profile-email");
+    const editor = profile.querySelector(".profile-editor");
+
+    const hero = document.createElement("section");
+    hero.className = "lv-profile-hero";
+    hero.id = "lv-profile-hero";
+
+    const identity = document.createElement("div");
+    identity.className = "lv-profile-identity";
+    hero.appendChild(identity);
+
+    if (avatar) identity.appendChild(avatar);
+
+    const text = document.createElement("div");
+    if (name) text.appendChild(name);
+    if (email) text.appendChild(email);
+
+    const tag = document.createElement("span");
+    tag.className = "lv-member-tag";
+    tag.textContent = "LORDVERSE ÜYESİ";
+    text.appendChild(tag);
+    identity.appendChild(text);
+
+    profile.insertBefore(hero, profile.firstChild);
+
+    const section = document.createElement("section");
+    section.className = "lv-account-library";
+    section.id = "lv-account-library";
+    section.innerHTML = `
+      <div class="lv-stats">
+        <div class="lv-stat">
+          <span>İzlenen Anime</span>
+          <strong id="lv-watched-count">0</strong>
+        </div>
+        <div class="lv-stat">
+          <span>Favoriler</span>
+          <strong id="lv-favorite-count">0</strong>
+        </div>
+      </div>
+      <div class="lv-library">
+        <div class="lv-library-head">
+          <h3>Anime Koleksiyonum</h3>
+          <div class="lv-tabs">
+            <button class="lv-tab active" data-tab="watched">İzlenenler</button>
+            <button class="lv-tab" data-tab="favorites">Favoriler</button>
+          </div>
+        </div>
+        <div class="lv-grid" id="lv-anime-grid"></div>
+        <div class="lv-pages" id="lv-anime-pages"></div>
+      </div>
+    `;
+
+    if (editor) {
+      profile.insertBefore(section, editor);
+    } else {
+      profile.appendChild(section);
+    }
+
+    section.querySelectorAll(".lv-tab").forEach(button => {
+      button.addEventListener("click", () => {
+        activeTab = button.dataset.tab;
+        currentPage = 1;
+        renderAccountLibrary();
+      });
+    });
+  }
+
+  function renderAccountLibrary() {
+    const watchedCount = document.getElementById("lv-watched-count");
+    const favoriteCount = document.getElementById("lv-favorite-count");
+    const grid = document.getElementById("lv-anime-grid");
+    const pages = document.getElementById("lv-anime-pages");
+
+    if (!grid || !pages) return;
+
+    if (watchedCount) watchedCount.textContent = currentLibrary.watched.length;
+    if (favoriteCount) favoriteCount.textContent = currentLibrary.favorites.length;
+
+    document.querySelectorAll(".lv-tab").forEach(button => {
+      button.classList.toggle("active", button.dataset.tab === activeTab);
+    });
+
+    const list = currentLibrary[activeTab] || [];
+    const pageCount = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+
+    currentPage = Math.min(currentPage, pageCount);
+
+    const start = (currentPage - 1) * PAGE_SIZE;
     const visible = list.slice(start, start + PAGE_SIZE);
 
     if (!visible.length) {
       grid.innerHTML = `
         <div class="lv-empty">
-          Henüz burada gösterilecek anime yok.
+          ${activeTab === "watched"
+            ? "Henüz izlediğin anime yok.<br>Anime sayfasından İzledim butonuna basabilirsin."
+            : "Henüz favori animen yok.<br>Beğendiğin animeleri Favorilere Ekle butonuyla kaydedebilirsin."}
         </div>
       `;
     } else {
-      grid.innerHTML = visible.map(item => {
-        const image = posterURL(item.posterKey);
-        const url = animeURL(item);
-
-        return `
-          <a class="lv-library-card" href="${escapeHTML(url)}">
-            <img
-              src="${escapeHTML(image)}"
-              alt="${escapeHTML(item.title)}"
-              loading="lazy"
-              onerror="this.style.opacity='.2'"
-            >
-            <strong>${escapeHTML(item.title)}</strong>
-          </a>
-        `;
-      }).join("");
+      grid.innerHTML = visible.map(item => `
+        <article class="lv-card">
+          <img src="${escapeHTML(item.poster)}" alt="${escapeHTML(item.title)}"
+               loading="lazy" onerror="this.style.visibility='hidden'">
+          <div class="lv-card-info">
+            <div class="lv-card-title" title="${escapeHTML(item.title)}">
+              ${escapeHTML(item.title)}
+            </div>
+            <button class="lv-card-remove"
+                    data-id="${escapeHTML(item.id)}">
+              Listeden Çıkar
+            </button>
+          </div>
+        </article>
+      `).join("");
     }
 
-    pagination.innerHTML = `
-      <button type="button" data-page="prev" ${pages[type] <= 1 ? "disabled" : ""}>
-        ‹
-      </button>
-      <span>${pages[type]} / ${totalPages}</span>
-      <button type="button" data-page="next" ${pages[type] >= totalPages ? "disabled" : ""}>
-        ›
-      </button>
-    `;
+    grid.querySelectorAll(".lv-card-remove").forEach(button => {
+      button.addEventListener("click", async () => {
+        const id = button.dataset.id;
+        currentLibrary[activeTab] =
+          currentLibrary[activeTab].filter(item => item.id !== id);
 
-    pagination.querySelector('[data-page="prev"]')
-      .addEventListener("click", () => {
-        if (pages[type] > 1) pages[type]--;
-        renderList(type, list);
-      });
-
-    pagination.querySelector('[data-page="next"]')
-      .addEventListener("click", () => {
-        if (pages[type] < totalPages) pages[type]++;
-        renderList(type, list);
-      });
-  }
-
-  function renderAccountLists() {
-    const watchedCount = document.getElementById("lv-watched-count");
-    const favoriteCount = document.getElementById("lv-favorite-count");
-
-    if (watchedCount) watchedCount.textContent = watched.length;
-    if (favoriteCount) favoriteCount.textContent = favorites.length;
-
-    renderList("watched", watched);
-    renderList("favorites", favorites);
-  }
-
-  function buildAccountDashboard() {
-    if (accountBuilt) return;
-
-    const area = document.getElementById("profile-area");
-    if (!area) return;
-
-    const avatar = document.getElementById("avatar");
-    const name = document.getElementById("profile-name");
-    const email = document.getElementById("profile-email");
-    const editor = area.querySelector(".profile-editor");
-    const logout = document.getElementById("logout-button");
-
-    if (!avatar || !name || !email || !editor || !logout) return;
-
-    accountBuilt = true;
-    addDashboardStyles();
-
-    const dashboard = document.createElement("div");
-    dashboard.className = "lv-dashboard";
-
-    const hero = document.createElement("div");
-    hero.className = "lv-hero";
-
-    const info = document.createElement("div");
-    info.className = "lv-hero-info";
-
-    info.appendChild(name);
-    info.appendChild(email);
-
-    const member = document.createElement("span");
-    member.className = "lv-member";
-    member.textContent = "✦ LORDVERSE ÜYESİ";
-    info.appendChild(member);
-
-    hero.appendChild(avatar);
-    hero.appendChild(info);
-
-    const stats = document.createElement("div");
-    stats.className = "lv-stats";
-    stats.innerHTML = `
-      <div class="lv-stat">
-        <strong id="lv-watched-count">0</strong>
-        <span>İzlenen Animeler</span>
-      </div>
-      <div class="lv-stat">
-        <strong id="lv-favorite-count">0</strong>
-        <span>Favoriler</span>
-      </div>
-    `;
-
-    const bioPanel = document.createElement("section");
-    bioPanel.className = "lv-panel";
-    bioPanel.innerHTML = `
-      <h2>Hakkımda</h2>
-      <p class="lv-bio" id="lv-bio-text">Henüz bir biyografi eklenmemiş.</p>
-    `;
-
-    const watchedPanel = document.createElement("section");
-    watchedPanel.className = "lv-panel";
-    watchedPanel.innerHTML = `
-      <h2>İzlenen Animeler</h2>
-      <div class="lv-library-grid" id="lv-watched-grid"></div>
-      <div class="lv-pagination" id="lv-watched-pagination"></div>
-    `;
-
-    const favoritePanel = document.createElement("section");
-    favoritePanel.className = "lv-panel";
-    favoritePanel.innerHTML = `
-      <h2>Favoriler</h2>
-      <div class="lv-library-grid" id="lv-favorites-grid"></div>
-      <div class="lv-pagination" id="lv-favorites-pagination"></div>
-    `;
-
-    const editorDetails = document.createElement("details");
-    editorDetails.className = "lv-editor-details";
-
-    const summary = document.createElement("summary");
-    summary.textContent = "Profili Düzenle";
-    editorDetails.appendChild(summary);
-    editorDetails.appendChild(editor);
-
-    dashboard.append(
-      hero,
-      stats,
-      bioPanel,
-      watchedPanel,
-      favoritePanel,
-      editorDetails,
-      logout
-    );
-
-    area.classList.add("lv-account-ready");
-    area.innerHTML = "";
-    area.appendChild(dashboard);
-
-    const bioInput = document.getElementById("edit-bio");
-
-    if (bioInput) {
-      const updateBio = () => {
-        const text = bioInput.value.trim();
-        document.getElementById("lv-bio-text").textContent =
-          text || "Henüz bir biyografi eklenmemiş.";
-      };
-
-      bioInput.addEventListener("input", updateBio);
-      updateBio();
-    }
-
-    const saveButton = document.getElementById("save-profile");
-
-    saveButton?.addEventListener("click", () => {
-      setTimeout(() => {
-        const bio = document.getElementById("edit-bio")?.value || "";
-        const bioText = document.getElementById("lv-bio-text");
-
-        if (bioText) {
-          bioText.textContent = bio.trim() || "Henüz bir biyografi eklenmemiş.";
+        try {
+          await saveLibrary();
+          renderAccountLibrary();
+        } catch (error) {
+          alert("Değişiklik kaydedilemedi: " + error.message);
+          await loadLibrary();
+          renderAccountLibrary();
         }
-      }, 500);
+      });
     });
 
-    renderAccountLists();
-  }
+    pages.innerHTML = "";
 
-  async function setupAccountPage() {
-    const area = document.getElementById("profile-area");
-    if (!area) return;
-
-    const observer = new MutationObserver(async () => {
-      if (area.classList.contains("hidden")) return;
-
-      observer.disconnect();
-
-      try {
-        await connect();
-        buildAccountDashboard();
-        renderAccountLists();
-      } catch (error) {
-        console.error("LordVerse listeleri yüklenemedi:", error);
-      }
-    });
-
-    observer.observe(area, {
-      attributes: true,
-      attributeFilter: ["class"]
-    });
-
-    if (!area.classList.contains("hidden")) {
-      try {
-        await connect();
-        buildAccountDashboard();
-        renderAccountLists();
-      } catch (error) {
-        console.error("LordVerse listeleri yüklenemedi:", error);
+    if (pageCount > 1) {
+      for (let i = 1; i <= pageCount; i++) {
+        const button = document.createElement("button");
+        button.className = "lv-page" + (i === currentPage ? " active" : "");
+        button.textContent = i;
+        button.addEventListener("click", () => {
+          currentPage = i;
+          renderAccountLibrary();
+        });
+        pages.appendChild(button);
       }
     }
   }
 
-  async function start() {
-    addDashboardStyles();
+  async function initialize() {
+    addStyles();
 
-    if (document.getElementById("anime-title")) {
-      await setupAnimePage();
+    if (isAnimePage) {
+      createAnimeButtons();
+
+      try {
+        await loadLibrary();
+        updateAnimeButtons();
+      } catch (error) {
+        currentUser = null;
+      }
     }
 
-    if (document.getElementById("profile-area")) {
-      await setupAccountPage();
+    if (isAccountPage) {
+      buildAccountLibrary();
+
+      const profile = document.getElementById("profile-area");
+
+      const observer = new MutationObserver(async () => {
+        if (!profile.classList.contains("hidden")) {
+          try {
+            await loadLibrary();
+            renderAccountLibrary();
+          } catch (error) {
+            console.error("Koleksiyon yüklenemedi:", error);
+          }
+        }
+      });
+
+      observer.observe(profile, {
+        attributes: true,
+        attributeFilter: ["class"]
+      });
+
+      if (!profile.classList.contains("hidden")) {
+        try {
+          await loadLibrary();
+          renderAccountLibrary();
+        } catch (error) {
+          console.error("Koleksiyon yüklenemedi:", error);
+        }
+      }
     }
   }
 
-  document.addEventListener("DOMContentLoaded", start);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initialize);
+  } else {
+    initialize();
+  }
 })();
