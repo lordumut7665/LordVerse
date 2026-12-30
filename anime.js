@@ -1,4 +1,3 @@
-
 const params = new URLSearchParams(window.location.search);
 const animeId = params.get("id") || "";
 const animeSlug = params.get("slug") || "";
@@ -8,7 +7,6 @@ const startEpisodeParam = params.get("episode") || "";
 const startTimeParam = Number(params.get("time") || 0);
 
 const HISTORY_KEY = "lordverse-history";
-
 const dom = {
   title: document.getElementById("anime-title"),
   poster: document.getElementById("anime-poster"),
@@ -36,7 +34,6 @@ const dom = {
   commentsClose: document.getElementById("comments-close"),
   commentsModalCount: document.getElementById("comments-modal-count")
 };
-
 let hlsInstance = null;
 let currentEpisode = null;
 let saveTimer = null;
@@ -129,7 +126,6 @@ function extractEpisodesFromSeason(seasonObj) {
 
   for (const key of Object.keys(seasonObj)) {
     const val = seasonObj[key];
-
     if (
       Array.isArray(val) &&
       val.length > 0 &&
@@ -152,7 +148,6 @@ async function fetchSeasonData() {
   );
 
   if (!res.ok) throw new Error(`Bölüm listesi HTTP ${res.status}`);
-
   const json = await res.json();
   const veri = json?.veri || json?.data || {};
 
@@ -204,7 +199,6 @@ async function fetchToken(key) {
   );
 
   const json = await res.json();
-
   return json?.veri?.token || json?.data?.token || json?.token || null;
 }
 
@@ -224,7 +218,6 @@ function getPlayableEpisodes() {
 
 function getCurrentPlayableIndex() {
   if (!currentEpisode) return -1;
-
   return getPlayableEpisodes().findIndex(
     item => item.episode.id === currentEpisode.id
   );
@@ -262,7 +255,6 @@ function renderSeasonBar() {
   }
 
   dom.seasonBar.hidden = false;
-
   dom.seasonBar.innerHTML = allSeasons.map((season, index) => `
     <button type="button" class="season-btn${index === currentSeasonIndex ? " active" : ""}" data-index="${index}">
       ${season.label} <span>${season.episodes.length}</span>
@@ -278,7 +270,6 @@ function renderEpisodes(episodes) {
   if (!episodes.length) {
     dom.episodeList.innerHTML =
       '<p class="empty">Bu sezon için bölüm bulunamadı.</p>';
-
     if (dom.episodesStatus) dom.episodesStatus.textContent = "";
     return;
   }
@@ -297,7 +288,6 @@ function renderEpisodes(episodes) {
     }
 
     const saved = getSavedProgress(ep.number);
-
     const progress = saved
       ? `<span class="ep-progress">İzleme: ${Math.floor(saved / 60)}:${String(Math.floor(saved % 60)).padStart(2, "0")}</span>`
       : "";
@@ -311,7 +301,6 @@ function renderEpisodes(episodes) {
   });
 
   dom.episodeList.appendChild(frag);
-
   if (dom.episodesStatus) {
     dom.episodesStatus.textContent = `${episodes.length} bölüm`;
   }
@@ -329,7 +318,6 @@ function refreshEpisodeSelection() {
   if (!currentEpisode) return;
 
   const episodes = allSeasons[currentSeasonIndex]?.episodes || [];
-
   const index = episodes.findIndex(
     ep => ep.id === currentEpisode.id
   );
@@ -352,7 +340,6 @@ function showSeason(index) {
 
 function selectJapaneseAudio(hls) {
   const tracks = hls.audioTracks || [];
-
   const ja = tracks.find(track => {
     const lang = (track.lang || "").toLowerCase();
     const name = (track.name || "").toLowerCase();
@@ -374,7 +361,6 @@ function selectJapaneseAudio(hls) {
 
 function applyPlayerSize(size) {
   currentSize = size;
-
   if (dom.player) dom.player.dataset.size = size;
 
   if (dom.sizeBar) {
@@ -392,7 +378,6 @@ function applyPlayerRatio(ratio) {
 
     if (ratio === "original") {
       const video = dom.player.querySelector("video");
-
       if (video) {
         video.style.aspectRatio = "auto";
         video.style.objectFit = "contain";
@@ -411,7 +396,6 @@ function attachVideo(streamUrl, subtitles, startAt = 0) {
   destroyPlayer();
 
   const video = document.createElement("video");
-
   video.controls = true;
   video.autoplay = true;
   video.playsInline = true;
@@ -429,7 +413,6 @@ function attachVideo(streamUrl, subtitles, startAt = 0) {
       subtitles[0];
 
     const subUrl = trSub?.url || trSub?.src;
-
     if (subUrl) {
       const track = document.createElement("track");
 
@@ -442,7 +425,6 @@ function attachVideo(streamUrl, subtitles, startAt = 0) {
       track.default = true;
 
       video.appendChild(track);
-
       video.addEventListener("loadeddata", () => {
         if (video.textTracks?.length) {
           video.textTracks[0].mode = "showing";
@@ -516,7 +498,6 @@ function attachVideo(streamUrl, subtitles, startAt = 0) {
 
   video.addEventListener("timeupdate", () => {
     if (saveTimer) return;
-
     saveTimer = setTimeout(() => {
       saveTimer = null;
 
@@ -557,7 +538,6 @@ async function playEpisode(ep, startAt = 0) {
   setStatus(`${ep.number}. bölüm hazırlanıyor...`);
 
   destroyPlayer();
-
   dom.player.innerHTML = `
     <div class="player-placeholder">
       <span class="loading-spinner"></span>
@@ -589,7 +569,6 @@ async function playEpisode(ep, startAt = 0) {
     if (key) {
       try {
         const token = await fetchToken(key);
-
         if (token) {
           streamUrl +=
             (streamUrl.includes("?") ? "&" : "?") +
@@ -608,7 +587,6 @@ async function playEpisode(ep, startAt = 0) {
     upsertHistory(ep.number, saved);
 
     const seasonLabel = allSeasons[currentSeasonIndex]?.label || "";
-
     setStatus(
       `${animeTitle} — ${seasonLabel} — ${ep.number}. bölüm oynatılıyor`
     );
@@ -633,7 +611,6 @@ async function playEpisode(ep, startAt = 0) {
 
 function toggleFullscreen() {
   if (!dom.player) return;
-
   if (!document.fullscreenElement) {
     dom.player.requestFullscreen?.().catch(() => {});
   } else {
@@ -651,12 +628,30 @@ function updateCommentsCount(count) {
   }
 }
 
+// HTML içine güvenli metin yerleştirme
+function escapeHTML(value) {
+  return String(value || "").replace(/[<>&"']/g, ch => ({
+    "<": "&lt;",
+    ">": "&gt;",
+    "&": "&amp;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[ch]));
+}
+
+// Yorumdaki profil fotoğrafı
 function renderCommentItem(c) {
   const initial = (c.name || "?").charAt(0).toUpperCase();
+  const userId = String(c.userId || "");
+  const avatarUrl = String(c.avatar || "");
 
-  const avatar = c.avatar
-    ? `<img class="avatar sm" src="${c.avatar}" alt="">`
-    : `<span class="avatar sm">${initial}</span>`;
+  const avatarContent = avatarUrl
+    ? `<img class="avatar sm" src="${escapeHTML(avatarUrl)}" alt="">`
+    : `<span class="avatar sm">${escapeHTML(initial)}</span>`;
+
+  const avatar = userId
+    ? `<button type="button" class="lv-comment-avatar" data-profile-user-id="${escapeHTML(userId)}" aria-label="Profili görüntüle">${avatarContent}</button>`
+    : avatarContent;
 
   const date = new Date(c.createdAt || Date.now());
 
@@ -673,20 +668,56 @@ function renderCommentItem(c) {
       ${avatar}
       <div class="comment-body">
         <div class="comment-head">
-          <span class="comment-name">${c.name || "Misafir"}</span>
+          <span class="comment-name">${escapeHTML(c.name || "Misafir")}</span>
           <span class="comment-time">${timeStr}</span>
         </div>
-        <div class="comment-text">${String(c.text || "").replace(/[<>&]/g, ch => ({
-          "<": "&lt;",
-          ">": "&gt;",
-          "&": "&amp;"
-        }[ch]))}</div>
+        <div class="comment-text">${escapeHTML(c.text || "")}</div>
       </div>
     </div>
   `;
 }
 
-async function loadComments() {
+// Yorum sahiplerinin güncel profil bilgilerini al
+async function addCommentProfiles(comments) {
+  const userIds = [
+    ...new Set(
+      comments
+        .map(comment => String(comment.userId || ""))
+        .filter(Boolean)
+    )
+  ];
+
+  const profiles = new Map();
+
+  await Promise.all(userIds.map(async userId => {
+    try {
+      const response = await fetch(
+        `/api/profiles?userId=${encodeURIComponent(userId)}`
+      );
+
+      if (!response.ok) return;
+
+      const result = await response.json();
+      if (result.profile) {
+        profiles.set(userId, result.profile);
+      }
+    } catch (error) {
+      // Profil alınamazsa yorum yine gösterilir.
+    }
+  }));
+
+  return comments.map(comment => {
+    const profile = profiles.get(String(comment.userId || ""));
+
+    if (!profile) return comment;
+
+    return {
+      ...comment,
+      name: profile.userName || comment.name,
+      avatar: profile.avatar || comment.avatar || ""
+    };
+  });
+}async function loadComments() {
   if (!dom.commentList) return;
 
   const target = `${animeId}:${animeSlug}`;
@@ -706,7 +737,10 @@ async function loadComments() {
       return;
     }
 
-    const list = json.comments || [];
+    let list = json.comments || [];
+
+    // Kullanıcı profillerini yorumlara ekle
+    list = await addCommentProfiles(list);
 
     updateCommentsCount(list.length);
 
@@ -718,7 +752,7 @@ async function loadComments() {
 
   } catch (err) {
     dom.commentList.innerHTML =
-      `<p class="empty">Yorumlar yüklenemedi: ${err.message}</p>`;
+      `<p class="empty">Yorumlar yüklenemedi: ${escapeHTML(err.message)}</p>`;
   }
 }
 
@@ -727,7 +761,6 @@ function openComments() {
 
   dom.commentsModal.classList.add("open");
   dom.commentsModal.setAttribute("aria-hidden", "false");
-
   document.body.classList.add("modal-open");
 
   if (!commentsLoaded) loadComments();
@@ -747,6 +780,21 @@ function bindComments() {
   dom.commentsClose?.addEventListener("click", closeComments);
   dom.commentsBackdrop?.addEventListener("click", closeComments);
 
+  // Yalnızca profil fotoğrafına basılınca profil sayfasını aç
+  dom.commentList?.addEventListener("click", event => {
+    const avatarButton = event.target.closest(
+      ".lv-comment-avatar[data-profile-user-id]"
+    );
+
+    if (!avatarButton) return;
+
+    const userId = avatarButton.dataset.profileUserId;
+    if (!userId) return;
+
+    window.location.href =
+      `profile.html?userId=${encodeURIComponent(userId)}`;
+  });
+
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") closeComments();
   });
@@ -755,7 +803,6 @@ function bindComments() {
     e.preventDefault();
 
     let user = null;
-
     try {
       user = JSON.parse(localStorage.getItem("lv:user") || "null");
     } catch {
@@ -913,7 +960,7 @@ async function init() {
   } catch (err) {
     if (dom.episodeList) {
       dom.episodeList.innerHTML =
-        `<p class="empty">Bölümler yüklenemedi: ${err.message}</p>`;
+        `<p class="empty">Bölümler yüklenemedi: ${escapeHTML(err.message)}</p>`;
     }
 
     if (dom.episodeCount) {
