@@ -27,7 +27,9 @@ export default async function handler(req, res) {
   const target = String(req.query.target || "").slice(0, 120);
 
   if (!target) {
-    return res.status(400).json({ error: "target gerekli" });
+    return res.status(400).json({
+      error: "target gerekli"
+    });
   }
 
   const headers = {
@@ -45,9 +47,19 @@ export default async function handler(req, res) {
 
       async function getRows(value) {
         const queries = [
-          `equal("animeId", ["${value}"])`,
-          `orderDesc("$createdAt")`,
-          `limit(100)`
+          JSON.stringify({
+            method: "equal",
+            attribute: "animeId",
+            values: [value]
+          }),
+          JSON.stringify({
+            method: "orderDesc",
+            attribute: "$createdAt"
+          }),
+          JSON.stringify({
+            method: "limit",
+            values: [100]
+          })
         ];
 
         const params = queries
@@ -86,7 +98,9 @@ export default async function handler(req, res) {
         email: "",
         avatar: "",
         text: d.Text || "",
-        episode: d.episodeId === "anime" ? null : d.episodeId,
+        episode: d.episodeId === "anime"
+          ? null
+          : d.episodeId,
         createdAt: new Date(d.$createdAt).getTime()
       }));
 
@@ -116,7 +130,7 @@ export default async function handler(req, res) {
           : String(c.episode).slice(0, 255)
       };
 
-      const r = await fetch(baseUrl, {
+      const response = await fetch(baseUrl, {
         method: "POST",
         headers,
         body: JSON.stringify({
@@ -125,15 +139,15 @@ export default async function handler(req, res) {
         })
       });
 
-      const json = await r.json();
+      const result = await response.json();
 
-      if (!r.ok) {
-        throw new Error(json.message || "Yorum kaydedilemedi.");
+      if (!response.ok) {
+        throw new Error(result.message || "Yorum kaydedilemedi.");
       }
 
       return res.status(200).json({
         disabled: false,
-        id: json.$id,
+        id: result.$id,
         success: true
       });
     }
@@ -142,9 +156,9 @@ export default async function handler(req, res) {
       error: "Desteklenmeyen method"
     });
 
-  } catch (e) {
+  } catch (error) {
     return res.status(500).json({
-      error: e.message || "Bir hata oluştu."
+      error: error.message || "Bir hata oluştu."
     });
   }
 }
