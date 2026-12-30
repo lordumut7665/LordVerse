@@ -41,32 +41,52 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === "GET") {
-      const queries = [
-        `equal("animeId", ["${target}"])`,
-        `orderDesc("$createdAt")`,
-        `limit(100)`
-      ];
+      const rawAnimeId = target.split(":")[0];
 
-      const params = queries
-        .map(q => `queries[]=${encodeURIComponent(q)}`)
-        .join("&");
+      async function getRows(value) {
+        const queries = [
+          `equal("animeId", ["${value}"])`,
+          `orderDesc("$createdAt")`,
+          `limit(100)`
+        ];
 
-      const r = await fetch(`${baseUrl}?${params}`, { headers });
-      const json = await r.json();
+        const params = queries
+          .map(q => `queries[]=${encodeURIComponent(q)}`)
+          .join("&");
 
-      if (!r.ok) {
-        throw new Error(json.message || "Yorumlar alınamadı.");
+        const response = await fetch(`${baseUrl}?${params}`, {
+          headers
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.message || "Yorumlar alınamadı.");
+        }
+
+        return result.rows || [];
       }
 
-      const comments = (json.rows || []).map(d => ({
+      const [newRows, oldRows] = await Promise.all([
+        getRows(target),
+        rawAnimeId !== target
+          ? getRows(rawAnimeId)
+          : Promise.resolve([])
+      ]);
+
+      const uniqueRows = [
+        ...new Map(
+          [...newRows, ...oldRows].map(row => [row.$id, row])
+        ).values()
+      ];
+
+      const comments = uniqueRows.map(d => ({
         id: d.$id,
         name: d.userName || "Misafir",
         email: "",
         avatar: "",
         text: d.Text || "",
-        episode: d.episodeId === "anime"
-          ? null
-          : d.episodeId,
+        episode: d.episodeId === "anime" ? null : d.episodeId,
         createdAt: new Date(d.$createdAt).getTime()
       }));
 
@@ -87,9 +107,7 @@ export default async function handler(req, res) {
 
       const data = {
         animeId: target,
-        animeTitle: String(
-          c.animeTitle || "Anime"
-        ).slice(0, 255),
+        animeTitle: String(c.animeTitle || "Anime").slice(0, 255),
         userId: String(c.userId || "").slice(0, 255),
         userName: String(c.name || "Misafir").slice(0, 255),
         Text: c.text.trim().slice(0, 1000),
