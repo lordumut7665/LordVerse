@@ -94,15 +94,22 @@
     </section>
 
     <section class="comments-section" id="comments">
-      <div class="comments-head">
-        <span class="watch-eyebrow">TOPLULUK</span>
-        <h2>Yorumlar</h2>
+      <div class="comments-heading">
+        <div>
+          <span class="watch-eyebrow">TOPLULUK</span>
+          <h2>Yorumlar</h2>
+        </div>
       </div>
+
       <form class="comment-form" id="comment-form">
         <textarea id="comment-input" placeholder="Bu anime hakkında yorum yaz..."></textarea>
-        <button type="submit" class="btn btn-primary" style="align-self:flex-end">Gönder</button>
+        <div class="comment-form-bottom">
+          <span>Yorumlar herkese açık</span>
+          <button type="submit">Gönder</button>
+        </div>
       </form>
-      <div id="comment-list">
+
+      <div class="comments-list" id="comment-list">
         <p class="empty">Henüz yorum yok. İlk yorumu sen yaz!</p>
       </div>
     </section>
