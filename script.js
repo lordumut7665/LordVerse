@@ -1,4 +1,3 @@
-
 const API_BASE = "";
 const API_ENDPOINT = `${API_BASE}/api/anihub`;
 const ANILIST_API = "https://graphql.anilist.co";
@@ -142,7 +141,6 @@ async function fetchAniListPoster(title) {
 
       const json = await response.json();
       const cover = json?.data?.Media?.coverImage;
-
       const image = cover?.extraLarge || cover?.large || null;
 
       aniListCache[cacheKey] = image;
@@ -478,7 +476,6 @@ async function loadAnimes({ reset = false } = {}) {
     if (loadMoreBtn) {
       loadMoreBtn.hidden = !nextCursor;
     }
-
   } catch (error) {
     console.error("Anime yükleme hatası:", error);
 
@@ -788,7 +785,7 @@ function renderNavAccount() {
   }
 }
 
-/* ARAMA */
+/* ARAMA - SONUÇLARI EN ÜSTE TAŞI */
 
 if (searchForm) {
   searchForm.addEventListener("submit", event => {
@@ -798,6 +795,28 @@ if (searchForm) {
       ? searchInput.value.trim()
       : "";
 
+    const animeSection = document.getElementById("anime-section");
+    const favoritesSection = document.getElementById("favorites-section");
+    const main = document.querySelector("main");
+
+    if (currentQuery) {
+      // Anime sonuçlarını hero bölümünün hemen altına taşı
+      if (main && animeSection) {
+        const heroSection = main.querySelector(".hero");
+
+        if (heroSection) {
+          heroSection.after(animeSection);
+        } else {
+          main.prepend(animeSection);
+        }
+      }
+    } else {
+      // Arama temizlenince eski sıralamayı geri getir
+      if (main && animeSection && favoritesSection) {
+        favoritesSection.after(animeSection);
+      }
+    }
+
     if (sectionTitle) {
       sectionTitle.textContent = currentQuery
         ? `"${currentQuery}" için sonuçlar`
@@ -805,6 +824,13 @@ if (searchForm) {
     }
 
     loadAnimes({ reset: true });
+
+    if (currentQuery && animeSection) {
+      animeSection.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+    }
   });
 }
 
