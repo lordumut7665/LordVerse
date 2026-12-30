@@ -1,4 +1,3 @@
-
 const API_BASE = "https://lordverse-anime.vercel.app";
 const API_ENDPOINT = `${API_BASE}/api/anihub`;
 const params = new URLSearchParams(window.location.search);
@@ -44,8 +43,8 @@ function escapeHTML(value) {
   })[char]);
 }
 
-function apiUrl(params) {
-  return `${API_ENDPOINT}?${new URLSearchParams(params)}`;
+function apiUrl(query) {
+  return `${API_ENDPOINT}?${new URLSearchParams(query)}`;
 }
 
 function streamProxyUrl(url) {
@@ -57,20 +56,28 @@ function streamProxyUrl(url) {
 
 function posterUrl(url) {
   if (!url) return "";
-  if (/^https?:\/\//i.test(url)) return url;
+
+  if (/^https?:\/\//i.test(url)) {
+    return url;
+  }
+
   return `https://anihub.com.tr${url.startsWith("/") ? "" : "/"}${url}`;
 }
 
-async function apiFetch(params, options = {}) {
-  const response = await fetch(apiUrl(params), options);
+async function apiFetch(query, options = {}) {
+  const response = await fetch(apiUrl(query), options);
+
   if (!response.ok) {
     throw new Error(`API hatası: ${response.status}`);
   }
+
   return response.json();
 }
 
 function setStatus(message) {
-  if (dom.playerStatus) dom.playerStatus.textContent = message;
+  if (dom.playerStatus) {
+    dom.playerStatus.textContent = message;
+  }
 }
 
 function normalizeEpisodes(items) {
@@ -81,7 +88,7 @@ function normalizeEpisodes(items) {
     id: item.id || item.episodeId || item._id || "",
     number: item.number ?? item.episode ?? item.episodeNumber ?? index + 1,
     title: item.title || item.name || `Bölüm ${index + 1}`,
-    playable: item.playable !== false
+    playable: item.playable !== false && item.isPlayable !== false
   }));
 }
 
@@ -101,21 +108,27 @@ function extractEpisodesFromSeason(data) {
 }
 
 async function fetchSeasonData() {
-  if (!animeId) throw new Error("Anime ID bulunamadı.");
+  if (!animeId) {
+    throw new Error("Anime ID bulunamadı.");
+  }
 
-  const data = await apiFetch({
+  const response = await apiFetch({
     path: `/v1/animes/${encodeURIComponent(animeId)}/episodes`
   });
 
-  seasons = Array.isArray(data?.seasons) ? data.seasons : [];
+  const data = response?.data || response;
+
+  seasons = Array.isArray(data?.seasons)
+    ? data.seasons
+    : [];
 
   if (!seasons.length) {
-    const found = extractEpisodesFromSeason(data);
-    episodes = normalizeEpisodes(found);
-  } else {
-    const firstSeason = seasons[0];
     episodes = normalizeEpisodes(
-      extractEpisodesFromSeason(firstSeason)
+      extractEpisodesFromSeason(data)
+    );
+  } else {
+    episodes = normalizeEpisodes(
+      extractEpisodesFromSeason(seasons[0])
     );
   }
 
@@ -131,6 +144,7 @@ async function fetchSeasonData() {
   );
 
   currentEpisodeIndex = requested >= 0 ? requested : 0;
+
   await playEpisode(currentEpisodeIndex);
 }
 
@@ -143,7 +157,8 @@ function renderSeasons() {
   }
 
   dom.seasonBar.innerHTML = seasons.map((season, index) => `
-    <button class="season-button ${index === 0 ? "active" : ""}"
+    <button
+      class="season-button ${index === 0 ? "active" : ""}"
       data-season="${index}">
       ${escapeHTML(season.title || season.name || `Sezon ${index + 1}`)}
     </button>
@@ -154,9 +169,10 @@ function renderSeasons() {
       const index = Number(button.dataset.season);
       const season = seasons[index];
 
-      dom.seasonBar.querySelectorAll("button").forEach(item =>
-        item.classList.remove("active")
-      );
+      dom.seasonBar.querySelectorAll("button").forEach(item => {
+        item.classList.remove("active");
+      });
+
       button.classList.add("active");
 
       episodes = normalizeEpisodes(
@@ -164,9 +180,12 @@ function renderSeasons() {
       );
 
       currentEpisodeIndex = 0;
+
       renderEpisodes();
 
-      if (episodes.length) await playEpisode(0);
+      if (episodes.length) {
+        await playEpisode(0);
+      }
     });
   });
 }
@@ -179,7 +198,8 @@ function renderEpisodes() {
   }
 
   dom.episodeList.innerHTML = episodes.map((episode, index) => `
-    <button class="episode-button ${index === currentEpisodeIndex ? "active" : ""}"
+    <button
+      class="episode-button ${index === currentEpisodeIndex ? "active" : ""}"
       data-episode="${index}">
       <span>${escapeHTML(episode.number)}</span>
       <span>${escapeHTML(episode.title)}</span>
@@ -204,11 +224,17 @@ async function fetchToken(key) {
 
   try {
     const response = await fetch(
-      apiUrl({ action: "token", key }),
-      { method: "POST" }
+      apiUrl({
+        action: "token",
+        key
+      }),
+      {
+        method: "POST"
+      }
     );
 
     if (!response.ok) return null;
+
     return await response.json();
   } catch (error) {
     console.warn("Token alınamadı:", error);
@@ -227,68 +253,149 @@ function stopPlayer() {
     dom.player.removeAttribute("src");
     dom.player.load();
   }
+
+  currentSubtitle = null;
+
+  if (dom.subtitleBox) {
+    dom.subtitleBox.innerHTML = "";
+  }
 }
 
 async function playEpisode(index) {
   if (index < 0 || index >= episodes.length) return;
 
   const episode = episodes[index];
+
   if (!episode.id) {
     setStatus("Bölüm kimliği bulunamadı.");
     return;
   }
 
   currentEpisodeIndex = index;
+
   renderEpisodes();
   stopPlayer();
 
   setStatus("Bölüm yükleniyor...");
 
   try {
-    const playback = await fetchPlayback(episode);
+    const playbackResponse = await fetchPlayback(episode);
 
-    const tokenKey = playback?.tokenKey || playback?.key;
-    if (tokenKey) await fetchToken(tokenKey);
+    // AniHub yanıtı: { success: true, data: {...} }
+    const playback = playbackResponse?.data || playbackResponse;
 
+    if (playbackResponse?.success === false) {
+      throw new Error(
+        playbackResponse?.error?.message || "Video bilgisi alınamadı."
+      );
+    }
+
+    if (playback.status && playback.status !== "ready") {
+      throw new Error("Video henüz hazır değil.");
+    }
+
+    const tokenKey =
+      playback.tokenKey ||
+      playback.key ||
+      playback.masterPlaylistKey;
+
+    if (tokenKey) {
+      await fetchToken(tokenKey);
+    }
+
+    // Gerçek AniHub video adresi masterPlaylistUrl alanında geliyor.
     const streamUrl =
-      playback?.url ||
-      playback?.streamUrl ||
-      playback?.sources?.[0]?.url ||
-      playback?.sources?.[0]?.file;
+      playback.masterPlaylistUrl ||
+      playback.url ||
+      playback.streamUrl ||
+      playback.sources?.[0]?.url ||
+      playback.sources?.[0]?.file;
 
     if (!streamUrl) {
+      console.error("Playback yanıtı:", playbackResponse);
       throw new Error("Video bağlantısı bulunamadı.");
+    }
+
+    if (!dom.player) {
+      throw new Error("Video oynatıcı HTML içinde bulunamadı.");
     }
 
     const finalUrl = streamProxyUrl(streamUrl);
 
-    if (window.Hls && Hls.isSupported()) {
-      currentHls = new Hls();
+    if (window.Hls && window.Hls.isSupported()) {
+      currentHls = new window.Hls({
+        enableWorker: true
+      });
+
       currentHls.loadSource(finalUrl);
       currentHls.attachMedia(dom.player);
 
-      currentHls.on(Hls.Events.MANIFEST_PARSED, () => {
-        dom.player.play().catch(() => {});
-        setStatus("");
-      });
+      currentHls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+        dom.player.play().catch(error => {
+          console.warn("Otomatik oynatma engellendi:", error);
+          setStatus("Oynatmak için videoya dokun.");
+        });
 
-      currentHls.on(Hls.Events.ERROR, (_, data) => {
-        if (data.fatal) {
-          setStatus("Video oynatılamadı.");
+        if (startTime > 0 && index === 0) {
+          dom.player.currentTime = startTime;
         }
       });
-    } else {
+
+      currentHls.on(window.Hls.Events.ERROR, (_, data) => {
+        if (data.fatal) {
+          console.error("HLS hatası:", data);
+          setStatus("Video oynatılamadı. Bağlantıyı kontrol et.");
+        }
+      });
+
+    } else if (dom.player.canPlayType("application/vnd.apple.mpegurl")) {
       dom.player.src = finalUrl;
-      dom.player.play().catch(() => {});
-      setStatus("");
+
+      dom.player.addEventListener("loadedmetadata", function onLoaded() {
+        dom.player.removeEventListener("loadedmetadata", onLoaded);
+
+        if (startTime > 0 && index === 0) {
+          dom.player.currentTime = startTime;
+        }
+
+        dom.player.play().catch(() => {
+          setStatus("Oynatmak için videoya dokun.");
+        });
+      });
+
+    } else {
+      throw new Error("Bu tarayıcı HLS video oynatmayı desteklemiyor.");
     }
+
+    if (dom.subtitleInfo) {
+      const subtitles = Array.isArray(playback.subtitles)
+        ? playback.subtitles
+        : [];
+
+      const turkishSubtitle = subtitles.find(sub =>
+        String(sub.language || "").toLowerCase() === "tr"
+      );
+
+      dom.subtitleInfo.textContent = turkishSubtitle
+        ? "Türkçe altyazı mevcut"
+        : "Altyazı bulunamadı";
+    }
+
+    if (dom.episodesStatus) {
+      dom.episodesStatus.textContent = "";
+    }
+
+    setStatus("Video hazırlanıyor...");
+
   } catch (error) {
-    console.error(error);
+    console.error("Bölüm oynatma hatası:", error);
     setStatus(error.message || "Bölüm yüklenemedi.");
   }
 }
 
-if (dom.title) dom.title.textContent = animeTitle;
+if (dom.title) {
+  dom.title.textContent = animeTitle;
+}
 
 if (dom.poster && posterKey) {
   dom.poster.src = posterUrl(posterKey);
@@ -325,8 +432,11 @@ if (dom.fullscreen && dom.playerContainer) {
 }
 
 fetchSeasonData().catch(error => {
-  console.error(error);
+  console.error("Anime yükleme hatası:", error);
+
   if (dom.episodesStatus) {
     dom.episodesStatus.textContent = error.message;
   }
+
+  setStatus(error.message || "Anime yüklenemedi.");
 });
