@@ -800,4 +800,128 @@ function bindComments() {
       const json = await res.json();
 
       if (!res.ok || json.error) {
-        throw new Error(json.error || "Yorum gönderil
+        throw new Error(json.error || "Yorum gönderilemedi.");
+      }
+
+      dom.commentInput.value = "";
+      await loadComments();
+
+    } catch (err) {
+      alert("Yorum gönderilemedi: " + err.message);
+    }
+  });
+}
+
+function bindControls() {
+  dom.prev?.addEventListener("click", () => goToRelativeEpisode(-1));
+  dom.next?.addEventListener("click", () => goToRelativeEpisode(1));
+  dom.fullscreen?.addEventListener("click", toggleFullscreen);
+
+  dom.sizeBar?.addEventListener("click", event => {
+    const btn = event.target.closest("[data-size]");
+    if (!btn) return;
+    applyPlayerSize(btn.dataset.size);
+  });
+
+  dom.ratioBar?.addEventListener("click", event => {
+    const btn = event.target.closest("[data-ratio]");
+    if (!btn) return;
+    applyPlayerRatio(btn.dataset.ratio);
+  });
+
+  dom.seasonBar?.addEventListener("click", event => {
+    const btn = event.target.closest(".season-btn");
+    if (!btn) return;
+    showSeason(Number(btn.dataset.index));
+  });
+
+  document.addEventListener("fullscreenchange", () => {
+    if (dom.fullscreen) {
+      dom.fullscreen.textContent = document.fullscreenElement
+        ? "⛶ Tam ekrandan çık"
+        : "⛶ Tam ekran";
+    }
+  });
+
+  document.addEventListener("keydown", event => {
+    if (
+      event.target instanceof HTMLInputElement ||
+      event.target instanceof HTMLTextAreaElement
+    ) return;
+
+    if (event.key === "ArrowRight" && event.altKey) {
+      goToRelativeEpisode(1);
+    }
+
+    if (event.key === "ArrowLeft" && event.altKey) {
+      goToRelativeEpisode(-1);
+    }
+  });
+}
+
+async function init() {
+  if (dom.title) dom.title.textContent = animeTitle;
+
+  if (dom.poster) {
+    dom.poster.src = posterUrl(posterKey) ||
+      "https://via.placeholder.com/300x450/12121a/8a8a9e?text=No+Image";
+
+    dom.poster.onerror = function() {
+      this.onerror = null;
+      this.src = "https://via.placeholder.com/300x450/12121a/8a8a9e?text=No+Image";
+    };
+  }
+
+  document.title = `${animeTitle} — LordVerse`;
+
+  bindControls();
+  bindComments();
+
+  try {
+    allSeasons = await fetchSeasonData();
+
+    if (!allSeasons.length) {
+      throw new Error("Bu anime için bölüm bulunamadı.");
+    }
+
+    showSeason(0);
+
+    if (startEpisodeParam) {
+      const episodeNumber = Number(startEpisodeParam);
+      let found = false;
+
+      for (let i = 0; i < allSeasons.length; i++) {
+        const episode = allSeasons[i].episodes.find(
+          item => Number(item.number) === episodeNumber
+        );
+
+        if (episode) {
+          showSeason(i);
+          await playEpisode(episode, startTimeParam || 0);
+          found = true;
+          break;
+        }
+      }
+
+      if (!found) {
+        setStatus("Kayıtlı bölüm bulunamadı. Bir bölüm seçebilirsin.");
+      }
+    }
+
+    updateNavigation();
+
+  } catch (err) {
+    if (dom.episodeList) {
+      dom.episodeList.innerHTML =
+        `<p class="empty">Bölümler yüklenemedi: ${err.message}</p>`;
+    }
+
+    if (dom.episodeCount) {
+      dom.episodeCount.textContent = "Bölümler yüklenemedi";
+    }
+  }
+
+  loadComments();
+}
+
+init();
