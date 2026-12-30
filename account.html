@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080810">
+<title>Giriş Yap | LordVerse</title>
+<script src="https://cdn.jsdelivr.net/npm/appwrite@17.0.0"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#080810;--border:rgba(255,255,255,.09);--purple:#914cff;--text:#f5f3ff;--muted:#9995ad}
+body{min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#24133f 0%,#080810 55%);color:var(--text);font-family:Arial,sans-serif;display:flex;flex-direction:column}
+header{height:72px;padding:0 6%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);background:rgba(8,8,16,.7)}
+.logo{font-size:23px;font-weight:900;letter-spacing:1px;color:white;text-decoration:none}
+.logo span{color:#a66aff}
+.home{color:#c9b8e8;text-decoration:none;font-size:13px}
+main{width:100%;max-width:440px;margin:auto;padding:35px 20px}
+.card{background:rgba(18,18,32,.94);border:1px solid var(--border);border-radius:19px;padding:30px 25px;box-shadow:0 20px 70px rgba(0,0,0,.35)}
+.brand{text-align:center;margin-bottom:25px}
+.brand-icon{width:52px;height:52px;border-radius:15px;background:linear-gradient(135deg,#9c55ff,#5422a5);display:grid;place-items:center;margin:0 auto 15px;font-weight:900;font-size:22px;box-shadow:0 5px 25px #914cff55}
+h1{font-size:25px;margin-bottom:8px}
+.subtitle{font-size:13px;color:var(--muted);line-height:1.6}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:#0b0b15;padding:4px;border-radius:10px;margin-bottom:23px}
+.tab{border:0;background:none;color:var(--muted);padding:11px;border-radius:8px;font-weight:700;cursor:pointer}
+.tab.active{background:#29203d;color:white}
+label{display:block;font-size:12px;color:#d5cce5;margin:15px 0 8px}
+input{width:100%;height:46px;background:#0b0b15;border:1px solid var(--border);border-radius:9px;padding:0 13px;color:white;font-size:14px;outline:none}
+input:focus{border-color:var(--purple);box-shadow:0 0 0 3px #914cff20}
+.submit{width:100%;height:47px;margin-top:22px;border:0;border-radius:9px;background:linear-gradient(110deg,#914cff,#6332c4);color:white;font-size:14px;font-weight:800;cursor:pointer}
+.submit:disabled{opacity:.6;cursor:wait}
+.forgot{display:block;text-align:right;color:#b58aff;font-size:12px;margin-top:13px;text-decoration:none}
+.message{display:none;margin-top:15px;padding:12px;border-radius:9px;font-size:12px;line-height:1.5;background:#251a36;color:#d9c2ff}
+.message.error{background:#391d28;color:#ffb5c2}
+.message.show{display:block}
+.account-info{text-align:center}
+.account-info p{color:var(--muted);font-size:13px;margin-top:10px;overflow-wrap:anywhere}
+.avatar{width:65px;height:65px;border-radius:50%;background:linear-gradient(135deg,#914cff,#39206b);display:grid;place-items:center;font-size:25px;font-weight:900;margin:0 auto 15px}
+.logout{background:#33202d;border:1px solid #71334b;color:#ffb7c7;width:100%;height:44px;border-radius:9px;margin-top:25px;font-weight:700;cursor:pointer}
+.hidden{display:none!important}
+footer{text-align:center;padding:20px;color:#716c82;font-size:11px}
+@media(max-width:480px){.card{padding:25px 19px}main{padding:25px 15px}}
+</style>
+</head>
+<body>
+<header>
+<a href="index.html" class="logo">LORD<span>VERSE</span></a>
+<a href="index.html" class="home">← Ana Sayfa</a>
+</header>
+
+<main>
+<div class="card">
+<div class="brand">
+<div class="brand-icon">LV</div>
+<h1 id="heading">Hoş Geldin</h1>
+<p class="subtitle" id="subtitle">LordVerse anime evrenine giriş yap.</p>
+</div>
+
+<div id="auth-area">
+<div class="tabs">
+<button class="tab active" id="login-tab" type="button">Giriş Yap</button>
+<button class="tab" id="register-tab" type="button">Kayıt Ol</button>
+</div>
+
+<form id="auth-form">
+<div id="name-field" class="hidden">
+<label for="name">Kullanıcı adı</label>
+<input id="name" type="text" placeholder="Kullanıcı adın" autocomplete="name">
+</div>
+
+<label for="email">E-posta adresi</label>
+<input id="email" type="email" placeholder="ornek@mail.com" autocomplete="email" required>
+
+<label for="password">Şifre</label>
+<input id="password" type="password" placeholder="Şifren" autocomplete="current-password" required minlength="8">
+
+<a href="#" class="forgot" id="forgot">Şifremi unuttum</a>
+<button class="submit" id="submit-button" type="submit">Giriş Yap</button>
+</form>
+</div>
+
+<div id="profile-area" class="account-info hidden">
+<div class="avatar" id="avatar">LV</div>
+<h2 id="profile-name">Kullanıcı</h2>
+<p id="profile-email"></p>
+<button class="logout" id="logout-button">Çıkış Yap</button>
+</div>
+
+<div class="message" id="message"></div>
+</div>
+</main>
+
+<footer>© 2026 LordVerse. Tüm hakları saklıdır.</footer>
+
+<script>
+const {Client,Account,ID}=Appwrite;
+
+const client=new Client()
+.setEndpoint("https://fra.cloud.appwrite.io/v1")
+.setProject("6b341a5900379a8cf438");
+
+const account=new Account(client);
+const authArea=document.getElementById("auth-area");
+const profileArea=document.getElementById("profile-area");
+const loginTab=document.getElementById("login-tab");
+const registerTab=document.getElementById("register-tab");
+const form=document.getElementById("auth-form");
+const nameField=document.getElementById("name-field");
+const nameInput=document.getElementById("name");
+const emailInput=document.getElementById("email");
+const passwordInput=document.getElementById("password");
+const submitButton=document.getElementById("submit-button");
+const message=document.getElementById("message");
+
+let mode="login";
+
+const VERIFY_URL="https://lordverse-nine.vercel.app/account.html?verification=1";
+
+function showMessage(text,error=false){
+message.textContent=text;
+message.className="message show"+(error?" error":"");
+}
+
+function clearMessage(){
+message.className="message";
+}
+
+function setMode(next){
+mode=next;
+clearMessage();
+const registering=mode==="register";
+
+loginTab.classList.toggle("active",!registering);
+registerTab.classList.toggle("active",registering);
+nameField.classList.toggle("hidden",!registering);
+nameInput.required=registering;
+
+document.getElementById("heading").textContent=registering?"Hesap Oluştur":"Hoş Geldin";
+document.getElementById("subtitle").textContent=registering?"LordVerse ailesine katıl.":"LordVerse anime evrenine giriş yap.";
+submitButton.textContent=registering?"Kayıt Ol":"Giriş Yap";
+document.getElementById("forgot").classList.toggle("hidden",registering);
+passwordInput.autocomplete=registering?"new-password":"current-password";
+}
+
+loginTab.addEventListener("click",()=>setMode("login"));
+registerTab.addEventListener("click",()=>setMode("register"));
+
+form.addEventListener("submit",async(e)=>{
+e.preventDefault();
+clearMessage();
+
+const email=emailInput.value.trim();
+const password=passwordInput.value;
+const username=nameInput.value.trim();
+
+if(mode==="register"&&username.length<3){
+showMessage("Kullanıcı adı en az 3 karakter olmalı.",true);
+return;
+}
+
+if(password.length<8){
+showMessage("Şifre en az 8 karakter olmalı.",true);
+return;
+}
+
+submitButton.disabled=true;
+submitButton.textContent="Lütfen bekle...";
+
+try{
+if(mode==="register"){
+await account.create(ID.unique(),email,password,username);
+await account.createEmailPasswordSession(email,password);
+await account.createVerification(VERIFY_URL);
+await account.deleteSession("current");
+
+showMessage("Kayıt başarılı! E-posta adresine doğrulama bağlantısı gönderdik. Gelen kutunu kontrol et.");
+}else{
+await account.createEmailPasswordSession(email,password);
+
+const user=await account.get();
+
+if(!user.emailVerification){
+await account.createVerification(VERIFY_URL);
+await account.deleteSession("current");
+showMessage("E-posta adresin henüz doğrulanmamış. Doğrulama bağlantısını tekrar gönderdik.");
+return;
+}
+
+showMessage("Giriş başarılı!");
+await loadProfile();
+}
+}catch(error){
+showMessage(error.message||"Bir hata oluştu.",true);
+}finally{
+submitButton.disabled=false;
+submitButton.textContent=mode==="register"?"Kayıt Ol":"Giriş Yap";
+}
+});
+
+document.getElementById("forgot").addEventListener("click",async(e)=>{
+e.preventDefault();
+clearMessage();
+
+const email=emailInput.value.trim();
+
+if(!email){
+showMessage("Önce e-posta adresini yaz.",true);
+return;
+}
+
+try{
+await account.createRecovery(
+email,
+"https://lordverse-nine.vercel.app/account.html?recovery=1"
+);
+showMessage("Şifre sıfırlama bağlantısı e-posta adresine gönderildi.");
+}catch(error){
+showMessage(error.message||"İşlem başarısız.",true);
+}
+});
+
+async function loadProfile(){
+try{
+const user=await account.get();
+
+if(!user.emailVerification){
+localStorage.removeItem("lv:user");
+authArea.classList.remove("hidden");
+profileArea.classList.add("hidden");
+return;
+}
+
+localStorage.setItem("lv:user",JSON.stringify({
+name:user.name||"Hesap",
+email:user.email,
+picture:""
+}));
+
+authArea.classList.add("hidden");
+profileArea.classList.remove("hidden");
+
+document.getElementById("heading").textContent="Hesabın";
+document.getElementById("subtitle").textContent="LordVerse'e tekrar hoş geldin.";
+document.getElementById("profile-name").textContent=user.name||"Kullanıcı";
+document.getElementById("profile-email").textContent=user.email;
+document.getElementById("avatar").textContent=(user.name||"LV").slice(0,2).toUpperCase();
+
+}catch(error){
+localStorage.removeItem("lv:user");
+authArea.classList.remove("hidden");
+profileArea.classList.add("hidden");
+}
+}
+
+document.getElementById("logout-button").addEventListener("click",async()=>{
+try{
+await account.deleteSession("current");
+localStorage.removeItem("lv:user");
+
+profileArea.classList.add("hidden");
+authArea.classList.remove("hidden");
+
+document.getElementById("heading").textContent="Hoş Geldin";
+document.getElementById("subtitle").textContent="LordVerse anime evrenine giriş yap.";
+
+showMessage("Başarıyla çıkış yaptın.");
+setMode("login");
+}catch(error){
+showMessage(error.message||"Çıkış yapılamadı.",true);
+}
+});
+
+async function checkVerification(){
+const params=new URLSearchParams(window.location.search);
+
+if(params.get("verification")==="1"){
+const userId=params.get("userId");
+const secret=params.get("secret");
+
+if(userId&&secret){
+try{
+await account.updateVerification(userId,secret);
+showMessage("E-posta adresin başarıyla doğrulandı! Şimdi giriş yapabilirsin.");
+}catch(error){
+showMessage(error.message||"Doğrulama başarısız. Bağlantının süresi dolmuş olabilir.",true);
+}
+}
+window.history.replaceState({},document.title,window.location.pathname);
+}
+
+if(params.get("recovery")==="1"){
+const userId=params.get("userId");
+const secret=params.get("secret");
+
+if(userId&&secret){
+authArea.classList.remove("hidden");
+profileArea.classList.add("hidden");
+setMode("login");
+
+document.getElementById("heading").textContent="Yeni Şifre";
+document.getElementById("subtitle").textContent="Yeni şifreni belirle.";
+nameField.classList.add("hidden");
+document.getElementById("forgot").classList.add("hidden");
+
+form.onsubmit=async(e)=>{
+e.preventDefault();
+try{
+await account.updateRecovery(userId,secret,passwordInput.value);
+showMessage("Şifren başarıyla değiştirildi. Şimdi giriş yapabilirsin.");
+window.history.replaceState({},document.title,window.location.pathname);
+form.onsubmit=null;
+}catch(error){
+showMessage(error.message||"Şifre değiştirilemedi.",true);
+}
+};
+}
+}
+}
+
+async function init(){
+await checkVerification();
+await loadProfile();
+}
+
+init();
+</script>
+</body>
+</html>
