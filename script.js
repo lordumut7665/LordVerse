@@ -1,3 +1,4 @@
+
 const API_BASE = "";
 const API_ENDPOINT = `${API_BASE}/api/anihub`;
 const ANILIST_API = "https://graphql.anilist.co";
@@ -141,6 +142,7 @@ async function fetchAniListPoster(title) {
 
       const json = await response.json();
       const cover = json?.data?.Media?.coverImage;
+
       const image = cover?.extraLarge || cover?.large || null;
 
       aniListCache[cacheKey] = image;
@@ -476,6 +478,7 @@ async function loadAnimes({ reset = false } = {}) {
     if (loadMoreBtn) {
       loadMoreBtn.hidden = !nextCursor;
     }
+
   } catch (error) {
     console.error("Anime yükleme hatası:", error);
 
@@ -785,10 +788,10 @@ function renderNavAccount() {
   }
 }
 
-/* ARAMA - SONUÇLARI EN ÜSTE TAŞI */
+/* ARAMA - DÜZENLENMİŞ */
 
 if (searchForm) {
-  searchForm.addEventListener("submit", event => {
+  searchForm.addEventListener("submit", async event => {
     event.preventDefault();
 
     currentQuery = searchInput
@@ -796,34 +799,30 @@ if (searchForm) {
       : "";
 
     const animeSection = document.getElementById("anime-section");
+    const heroSection = document.querySelector("main > .hero");
     const favoritesSection = document.getElementById("favorites-section");
-    const main = document.querySelector("main");
 
     if (currentQuery) {
-      // Anime sonuçlarını hero bölümünün hemen altına taşı
-      if (main && animeSection) {
-        const heroSection = main.querySelector(".hero");
+      // Arama sonuçlarını Hero bölümünün hemen altına taşı
+      if (heroSection && animeSection) {
+        heroSection.insertAdjacentElement("afterend", animeSection);
+      }
 
-        if (heroSection) {
-          heroSection.after(animeSection);
-        } else {
-          main.prepend(animeSection);
-        }
+      if (sectionTitle) {
+        sectionTitle.textContent = `"${currentQuery}" için sonuçlar`;
       }
     } else {
-      // Arama temizlenince eski sıralamayı geri getir
-      if (main && animeSection && favoritesSection) {
-        favoritesSection.after(animeSection);
+      // Arama temizlenince anime bölümünü eski yerine getir
+      if (favoritesSection && animeSection) {
+        favoritesSection.insertAdjacentElement("afterend", animeSection);
+      }
+
+      if (sectionTitle) {
+        sectionTitle.textContent = "Popüler Animeler";
       }
     }
 
-    if (sectionTitle) {
-      sectionTitle.textContent = currentQuery
-        ? `"${currentQuery}" için sonuçlar`
-        : "Popüler Animeler";
-    }
-
-    loadAnimes({ reset: true });
+    await loadAnimes({ reset: true });
 
     if (currentQuery && animeSection) {
       animeSection.scrollIntoView({
