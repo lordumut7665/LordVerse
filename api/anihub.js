@@ -34,7 +34,7 @@ function getUrl(req) {
   return new URL(req.url || "/", `${protocol}://${host}`);
 }
 
-async function fetchSafe(url, options = {}, timeout = 20000) {
+async function fetchSafe(url, options = {}, timeout = 30000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
 
@@ -89,6 +89,7 @@ function findSection(html, names) {
 
     if (sectionStart > sectionClose) {
       const end = html.indexOf("</section>", start);
+
       if (end !== -1) {
         return html.slice(sectionStart, end + 10);
       }
@@ -225,8 +226,10 @@ async function handleRanking(res, action) {
 function isAllowedHost(hostname) {
   const host = hostname.toLowerCase();
 
-  return host === "anihub.com.tr" ||
-    host.endsWith(".anihub.com.tr");
+  return (
+    host === "anihub.com.tr" ||
+    host.endsWith(".anihub.com.tr")
+  );
 }
 
 function rewriteStreamUrl(url, req) {
@@ -241,10 +244,20 @@ function rewritePlaylist(content, originalUrl, req) {
 
     if (!trimmed) return line;
 
+    // Altyazı ve şifreleme anahtarı gibi URI alanları
     if (trimmed.startsWith("#")) {
       return line.replace(/URI="([^"]+)"/g, (_, uri) => {
         try {
           const absolute = new URL(uri, originalUrl).href;
+          const parsed = new URL(absolute);
+
+          if (
+            parsed.protocol !== "https:" ||
+            !isAllowedHost(parsed.hostname)
+          ) {
+            return `URI="${uri}"`;
+          }
+
           return `URI="${rewriteStreamUrl(absolute, req)}"`;
         } catch {
           return `URI="${uri}"`;
@@ -252,8 +265,18 @@ function rewritePlaylist(content, originalUrl, req) {
       });
     }
 
+    // Video parçaları ve alt playlist adresleri
     try {
       const absolute = new URL(trimmed, originalUrl).href;
+      const parsed = new URL(absolute);
+
+      if (
+        parsed.protocol !== "https:" ||
+        !isAllowedHost(parsed.hostname)
+      ) {
+        return line;
+      }
+
       return rewriteStreamUrl(absolute, req);
     } catch {
       return line;
@@ -334,7 +357,11 @@ async function handleStream(req, res, params) {
     });
   }
 
-  const headers = { ...HEADERS };
+  const headers = {
+    ...HEADERS,
+    Accept: "*/*",
+    "Accept-Encoding": "identity"
+  };
 
   if (req.headers.range) {
     headers.Range = req.headers.range;
@@ -349,11 +376,50 @@ async function handleStream(req, res, params) {
     30000
   );
 
+  // Yönlendirme sonrası da izin verilen CDN alan adında kal.
+  const finalUrl = response.url || target.href;
+  const finalTarget = new URL(finalUrl);
+
+  if (
+    finalTarget.protocol !== "https:" ||
+    !isAllowedHost(finalTarget.hostname)
+  ) {
+    return json(res, 403, {
+      success: false,
+      error: "Video CDN yönlendirmesine izin verilmiyor."
+    });
+  }
+
   const contentType =
     response.headers.get("content-type") ||
     "application/octet-stream";
 
+  const isPlaylist =
+    finalTarget.pathname.toLowerCase().endsWith(".m3u8") ||
+    target.pathname.toLowerCase().endsWith(".m3u8") ||
+    contentType.toLowerCase().includes("mpegurl");
+
   res.status(response.status);
+
+  if (isPlaylist) {
+    res.setHeader(
+      "Content-Type",
+      "application/vnd.apple.mpegurl"
+    );
+
+    res.setHeader("Cache-Control", "no-store");
+
+    if (!response.ok) {
+      return res.send(await response.text());
+    }
+
+    const playlist = await response.text();
+
+    return res.send(
+      rewritePlaylist(playlist, finalUrl, req)
+    );
+  }
+
   res.setHeader("Content-Type", contentType);
 
   for (const name of [
@@ -365,29 +431,18 @@ async function handleStream(req, res, params) {
     const value = response.headers.get(name);
 
     if (value) {
-      res.setHeader(
-        name.replace(/(^|-)(\w)/g, (_, a, b) =>
-          a + b.toUpperCase()
-        ),
-        value
+      const headerName = name.replace(
+        /(^|-)(\w)/g,
+        (_, a, b) => a + b.toUpperCase()
       );
+
+      res.setHeader(headerName, value);
     }
   }
 
   if (!response.ok) {
-    return res.send(Buffer.from(await response.arrayBuffer()));
-  }
-
-  if (
-    contentType.toLowerCase().includes("mpegurl") ||
-    target.pathname.toLowerCase().endsWith(".m3u8")
-  ) {
-    const playlist = await response.text();
-
-    res.setHeader("Content-Type", "application/vnd.apple.mpegurl");
-
     return res.send(
-      rewritePlaylist(playlist, target.href, req)
+      Buffer.from(await response.arrayBuffer())
     );
   }
 
@@ -412,7 +467,6 @@ async function handleApiProxy(req, res, params) {
     path = `/v1${path}`;
   }
 
-  // API dışına çıkılmasını engelle.
   if (
     path.includes("..") ||
     path.includes("\\") ||
@@ -469,6 +523,7 @@ async function handleApiProxy(req, res, params) {
   const body = await response.text();
 
   res.status(response.status);
+
   res.setHeader(
     "Content-Type",
     response.headers.get("content-type") || "application/json"
@@ -530,4 +585,3 @@ export default async function handler(req, res) {
     });
   }
 }
-
