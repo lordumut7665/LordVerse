@@ -6,101 +6,173 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#080810">
 <title>Hesabım | LordVerse</title>
+
 <script src="https://cdn.jsdelivr.net/npm/appwrite@17.0.0"></script>
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#080810;--border:rgba(255,255,255,.09);--purple:#914cff;--text:#f5f3ff;--muted:#9995ad}
-body{min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#24133f 0%,#080810 55%);color:var(--text);font-family:Arial,sans-serif;display:flex;flex-direction:column}
-header{height:72px;padding:0 6%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);background:rgba(8,8,16,.85)}
-.logo{font-size:23px;font-weight:900;letter-spacing:1px;color:white;text-decoration:none}
+:root{
+  --bg:#080810;
+  --border:rgba(255,255,255,.09);
+  --purple:#914cff;
+  --text:#f5f3ff;
+  --muted:#9995ad;
+}
+body{
+  min-height:100vh;
+  background:radial-gradient(ellipse at 50% 0%,#24133f 0%,#080810 55%);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+  display:flex;
+  flex-direction:column;
+}
+header{
+  min-height:72px;
+  padding:0 6%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  border-bottom:1px solid var(--border);
+  background:rgba(8,8,16,.7);
+}
+.logo{
+  font-size:23px;
+  font-weight:900;
+  letter-spacing:1px;
+  color:white;
+  text-decoration:none;
+}
 .logo span{color:#a66aff}
-.home{color:#c9b8e8;text-decoration:none;font-size:13px}
-main{width:100%;max-width:1100px;margin:35px auto;padding:0 20px;flex:1}
-.card{background:rgba(18,18,32,.94);border:1px solid var(--border);border-radius:19px;padding:25px;box-shadow:0 20px 70px rgba(0,0,0,.35)}
+.home{
+  color:#c9b8e8;
+  text-decoration:none;
+  font-size:13px;
+}
+main{
+  width:100%;
+  max-width:500px;
+  margin:auto;
+  padding:35px 20px;
+}
+.card{
+  width:100%;
+  max-width:460px;
+  margin:auto;
+  background:rgba(18,18,32,.94);
+  border:1px solid var(--border);
+  border-radius:19px;
+  padding:30px 25px;
+  box-shadow:0 20px 70px rgba(0,0,0,.35);
+}
 .brand{text-align:center;margin-bottom:25px}
-.brand-icon{width:52px;height:52px;border-radius:15px;background:linear-gradient(135deg,#9c55ff,#5422a5);display:grid;place-items:center;margin:0 auto 15px;font-weight:900;font-size:22px;box-shadow:0 5px 25px #914cff55}
+.brand-icon{
+  width:52px;height:52px;border-radius:15px;
+  background:linear-gradient(135deg,#9c55ff,#5422a5);
+  display:grid;place-items:center;
+  margin:0 auto 15px;font-weight:900;font-size:22px;
+  box-shadow:0 5px 25px #914cff55;
+}
 h1{font-size:25px;margin-bottom:8px}
 .subtitle{font-size:13px;color:var(--muted);line-height:1.6}
-.tabs{display:grid;grid-template-columns:1fr 1fr;background:#0b0b15;padding:4px;border-radius:10px;margin-bottom:23px}
-.tab{border:0;background:none;color:var(--muted);padding:11px;border-radius:8px;font-weight:700;cursor:pointer}
+.tabs{
+  display:grid;grid-template-columns:1fr 1fr;
+  background:#0b0b15;padding:4px;border-radius:10px;
+  margin-bottom:23px;
+}
+.tab{
+  border:0;background:none;color:var(--muted);
+  padding:11px;border-radius:8px;font-weight:700;cursor:pointer;
+}
 .tab.active{background:#29203d;color:white}
-label{display:block;font-size:12px;color:#d5cce5;margin:15px 0 8px}
-input{width:100%;height:46px;background:#0b0b15;border:1px solid var(--border);border-radius:9px;padding:0 13px;color:white;font-size:14px;outline:none}
-input:focus{border-color:var(--purple);box-shadow:0 0 0 3px #914cff20}
-.submit{width:100%;height:47px;margin-top:22px;border:0;border-radius:9px;background:linear-gradient(110deg,#914cff,#6332c4);color:white;font-size:14px;font-weight:800;cursor:pointer}
-.submit:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5)}
-.forgot{display:block;text-align:right;color:#b58aff;font-size:12px;margin-top:13px;text-decoration:none}
-.message{display:none;margin-top:15px;padding:12px;border-radius:9px;font-size:12px;line-height:1.5;background:#251a36;color:#d9c2ff;overflow-wrap:anywhere}
+label{
+  display:block;font-size:12px;color:#d5cce5;
+  margin:15px 0 8px;
+}
+input{
+  width:100%;height:46px;background:#0b0b15;
+  border:1px solid var(--border);border-radius:9px;
+  padding:0 13px;color:white;font-size:14px;outline:none;
+}
+input:focus{
+  border-color:var(--purple);
+  box-shadow:0 0 0 3px #914cff20;
+}
+.submit{
+  width:100%;height:47px;margin-top:22px;border:0;
+  border-radius:9px;background:linear-gradient(110deg,#914cff,#6332c4);
+  color:white;font-size:14px;font-weight:800;cursor:pointer;
+}
+.submit:disabled{
+  opacity:.4;cursor:not-allowed;filter:grayscale(.5);
+}
+.forgot{
+  display:block;text-align:right;color:#b58aff;
+  font-size:12px;margin-top:13px;text-decoration:none;
+}
+.message{
+  display:none;margin-top:15px;padding:12px;border-radius:9px;
+  font-size:12px;line-height:1.5;background:#251a36;
+  color:#d9c2ff;overflow-wrap:anywhere;
+}
 .message.error{background:#391d28;color:#ffb5c2}
 .message.show{display:block}
-.hidden{display:none!important}
-
-/* PROFİL ÜST ALANI */
-.account-info{text-align:left}
-.profile-cover{
-  min-height:250px;border-radius:16px;position:relative;overflow:hidden;
-  padding:30px;display:flex;align-items:flex-end;
-  background:
-    linear-gradient(90deg,rgba(8,8,16,.92),rgba(20,10,38,.45)),
-    radial-gradient(ellipse at 80% 20%,#8746d6 0%,#271444 42%,#0b0b18 80%);
-  border:1px solid #ffffff12;
+.account-info{text-align:center}
+.account-info>p{
+  color:var(--muted);font-size:13px;margin-top:10px;
+  overflow-wrap:anywhere;
 }
-.profile-cover:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#080810aa,transparent 75%);pointer-events:none}
-.profile-main{position:relative;z-index:1;display:flex;align-items:flex-end;gap:22px;width:100%;flex-wrap:wrap}
 .avatar{
-  width:112px;height:112px;flex-shrink:0;border-radius:50%;
+  width:85px;height:85px;border-radius:50%;
   background:linear-gradient(135deg,#914cff,#39206b);
-  display:grid;place-items:center;font-size:34px;font-weight:900;
-  overflow:hidden;border:4px solid #171022;box-shadow:0 0 0 2px #a66aff;
+  display:grid;place-items:center;font-size:29px;
+  font-weight:900;margin:0 auto 15px;overflow:hidden;
+  border:2px solid #914cff66;
 }
-.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
-.profile-heading{flex:1;min-width:180px}
-.profile-heading h2{font-size:27px;margin-bottom:7px;overflow-wrap:anywhere}
-.profile-heading p{font-size:13px;color:#c4b9d7;overflow-wrap:anywhere}
-.member-tag{display:inline-block;margin-top:10px;padding:6px 11px;border-radius:20px;background:#914cff30;color:#d8bdff;border:1px solid #914cff66;font-size:11px;font-weight:700}
-
-/* İSTATİSTİKLER */
-.profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}
-.stat{padding:18px 10px;text-align:center;background:#11111f;border:1px solid var(--border);border-radius:13px}
-.stat strong{display:block;font-size:23px;color:#c69aff;margin-bottom:7px}
-.stat span{font-size:11px;color:var(--muted)}
-
-/* PROFİL İÇERİĞİ */
-.profile-layout{display:grid;grid-template-columns:1fr 310px;gap:20px;margin-top:20px}
-.panel{background:#11111f;border:1px solid var(--border);border-radius:15px;padding:22px;margin-bottom:18px}
-.panel h3{font-size:16px;margin-bottom:17px}
-.bio-text{font-size:13px;color:#b8b2c9;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
-.empty-activity{color:var(--muted);font-size:12px;padding:15px;border:1px dashed #ffffff20;border-radius:10px;text-align:center}
-.profile-editor{margin-top:5px;text-align:left}
-.profile-editor label{display:block;font-size:12px;color:#d5cce5;margin:16px 0 8px}
-.profile-editor input,.profile-editor textarea{width:100%;background:#0b0b15;border:1px solid var(--border);border-radius:9px;padding:12px;color:white;font-size:14px;outline:none}
-.profile-editor input:focus,.profile-editor textarea:focus{border-color:var(--purple)}
+.avatar img{
+  width:100%;height:100%;object-fit:cover;border-radius:50%;
+}
+.profile-editor{margin-top:25px;text-align:left}
+.profile-editor label{
+  display:block;font-size:12px;color:#d5cce5;
+  margin:16px 0 8px;
+}
+.profile-editor input,.profile-editor textarea{
+  width:100%;background:#0b0b15;border:1px solid var(--border);
+  border-radius:9px;padding:12px;color:white;font-size:14px;outline:none;
+}
+.profile-editor input:focus,.profile-editor textarea:focus{
+  border-color:var(--purple);
+}
 .profile-editor input[type="file"]{height:auto;min-height:45px}
-.profile-editor textarea{resize:vertical;font-family:Arial,sans-serif;line-height:1.5}
-.profile-editor .submit{margin-top:20px}
-.logout{background:#33202d;border:1px solid #71334b;color:#ffb7c7;width:100%;height:44px;border-radius:9px;margin-top:2px;font-weight:700;cursor:pointer}
-.account-email{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
-footer{text-align:center;padding:25px;color:#716c82;font-size:11px}
-
-@media(max-width:750px){
-  main{padding:18px 12px;margin:15px auto}
-  .card{padding:13px}
-  .profile-cover{min-height:225px;padding:20px}
-  .profile-main{gap:15px}
-  .avatar{width:88px;height:88px;font-size:27px}
-  .profile-heading h2{font-size:22px}
-  .profile-layout{grid-template-columns:1fr;gap:0}
-  .profile-stats{gap:7px}
-  .stat{padding:14px 5px}
-  .stat strong{font-size:20px}
-  .stat span{font-size:10px}
-  header{padding:0 16px}
+.profile-editor textarea{
+  resize:vertical;font-family:Arial,sans-serif;line-height:1.5;
 }
-@media(max-width:380px){
-  .profile-main{align-items:center}
-  .profile-heading{min-width:130px}
-  .profile-heading h2{font-size:19px}
+.profile-editor .submit{margin-top:20px}
+.logout{
+  background:#33202d;border:1px solid #71334b;color:#ffb7c7;
+  width:100%;height:44px;border-radius:9px;margin-top:25px;
+  font-weight:700;cursor:pointer;
+}
+.hidden{display:none!important}
+footer{
+  text-align:center;padding:20px;color:#716c82;font-size:11px;
+}
+
+/* Profil paneli geniş ekran */
+main:has(#profile-area:not(.hidden)){
+  max-width:1100px;
+}
+.card:has(#profile-area:not(.hidden)){
+  max-width:1100px;
+}
+#profile-area:not(.hidden){width:100%}
+@media(max-width:700px){
+  main:has(#profile-area:not(.hidden)){padding:20px 12px}
+  .card:has(#profile-area:not(.hidden)){padding:22px 15px}
+}
+@media(max-width:480px){
+  .card{padding:25px 19px}
+  main{padding:25px 15px}
 }
 </style>
 </head>
@@ -117,7 +189,9 @@ footer{text-align:center;padding:25px;color:#716c82;font-size:11px}
   <div class="brand">
     <div class="brand-icon">LV</div>
     <h1 id="heading">Hoş Geldin</h1>
-    <p class="subtitle" id="subtitle">LordVerse anime evrenine giriş yap.</p>
+    <p class="subtitle" id="subtitle">
+      LordVerse anime evrenine giriş yap.
+    </p>
   </div>
 
   <div id="auth-area">
@@ -140,65 +214,40 @@ footer{text-align:center;padding:25px;color:#716c82;font-size:11px}
 
       <a href="#" class="forgot" id="forgot">Şifremi unuttum</a>
 
-      <button class="submit" id="submit-button" type="submit">Giriş Yap</button>
+      <button class="submit" id="submit-button" type="submit">
+        Giriş Yap
+      </button>
     </form>
   </div>
 
   <div id="profile-area" class="account-info hidden">
+    <div class="avatar" id="avatar">LV</div>
 
-    <section class="profile-cover">
-      <div class="profile-main">
-        <div class="avatar" id="avatar">LV</div>
-        <div class="profile-heading">
-          <h2 id="profile-name">Kullanıcı</h2>
-          <p id="profile-email"></p>
-          <span class="member-tag">✦ LORDVERSE ÜYESİ</span>
-        </div>
-      </div>
-    </section>
+    <h2 id="profile-name">Kullanıcı</h2>
+    <p id="profile-email"></p>
 
-    <div class="profile-stats">
-      <div class="stat"><strong>—</strong><span>Yorumlar</span></div>
-      <div class="stat"><strong>—</strong><span>İzlenen Animeler</span></div>
-      <div class="stat"><strong>—</strong><span>Favoriler</span></div>
+    <div class="profile-editor">
+      <label for="avatar-input">Profil fotoğrafı</label>
+      <input id="avatar-input" type="file" accept="image/*">
+
+      <label for="edit-username">Kullanıcı adı</label>
+      <input id="edit-username" type="text" maxlength="30" placeholder="Kullanıcı adın">
+
+      <label for="edit-bio">Biyografi</label>
+      <textarea id="edit-bio" maxlength="250" rows="4" placeholder="Kendinden biraz bahset..."></textarea>
+
+      <button class="submit" id="save-profile" type="button" disabled>
+        Değişiklikleri Kaydet
+      </button>
     </div>
 
-    <div class="profile-layout">
-      <div>
-        <section class="panel">
-          <h3>Hakkımda</h3>
-          <p class="bio-text" id="profile-bio">Henüz biyografi eklenmemiş.</p>
-        </section>
-
-        <section class="panel">
-          <h3>Son Aktiviteler</h3>
-          <div class="empty-activity">Henüz gösterilecek bir aktivite yok.</div>
-        </section>
-      </div>
-
-      <div>
-        <section class="panel">
-          <h3>Profil Ayarları</h3>
-          <div class="profile-editor">
-            <label for="avatar-input">Profil fotoğrafı</label>
-            <input id="avatar-input" type="file" accept="image/*">
-
-            <label for="edit-username">Kullanıcı adı</label>
-            <input id="edit-username" type="text" maxlength="30" placeholder="Kullanıcı adın">
-
-            <label for="edit-bio">Biyografi</label>
-            <textarea id="edit-bio" maxlength="250" rows="4" placeholder="Kendinden biraz bahset..."></textarea>
-
-            <button class="submit" id="save-profile" type="button" disabled>Değişiklikleri Kaydet</button>
-          </div>
-        </section>
-
-        <button class="logout" id="logout-button" type="button">Çıkış Yap</button>
-      </div>
-    </div>
+    <button class="logout" id="logout-button" type="button">
+      Çıkış Yap
+    </button>
   </div>
 
   <div class="message" id="message"></div>
+
 </div>
 </main>
 
@@ -229,7 +278,6 @@ const message=document.getElementById("message");
 
 const PROFILE_API="https://lordverse-anime.vercel.app/api/profiles";
 const AVATAR_BUCKET="avatars";
-
 let mode="login";
 let currentUser=null;
 let currentAvatar="";
@@ -285,7 +333,6 @@ function setMode(next){
     :"LordVerse anime evrenine giriş yap.";
 
   submitButton.textContent=registering?"Kayıt Ol":"Giriş Yap";
-
   document.getElementById("forgot").classList.toggle("hidden",registering);
   passwordInput.autocomplete=registering?"new-password":"current-password";
 }
@@ -322,7 +369,6 @@ form.addEventListener("submit",async(e)=>{
       await account.deleteSession("current");
 
       showMessage("Kayıt başarılı! E-posta adresine doğrulama bağlantısı gönderdik. Gelen kutunu kontrol et.");
-
     }else{
       await account.createEmailPasswordSession(email,password);
 
@@ -331,7 +377,6 @@ form.addEventListener("submit",async(e)=>{
       if(!user.emailVerification){
         await account.createVerification(VERIFY_URL);
         await account.deleteSession("current");
-
         showMessage("E-posta adresin henüz doğrulanmamış. Doğrulama bağlantısını tekrar gönderdik.");
         return;
       }
@@ -339,7 +384,6 @@ form.addEventListener("submit",async(e)=>{
       showMessage("Giriş başarılı!");
       await loadProfile();
     }
-
   }catch(error){
     showMessage(error.message||"Bir hata oluştu.",true);
   }finally{
@@ -364,9 +408,7 @@ document.getElementById("forgot").addEventListener("click",async(e)=>{
       email,
       "https://lordverse-anime.vercel.app/account.html?recovery=1"
     );
-
     showMessage("Şifre sıfırlama bağlantısı e-posta adresine gönderildi.");
-
   }catch(error){
     showMessage(error.message||"İşlem başarısız.",true);
   }
@@ -384,7 +426,6 @@ async function loadProfile(){
     }
 
     currentUser=user;
-
     let profile=null;
 
     try{
@@ -400,7 +441,6 @@ async function loadProfile(){
       }
 
       profile=result.profile;
-
     }catch(error){
       console.error("Profil sorgulama hatası:",error);
     }
@@ -440,7 +480,6 @@ async function loadProfile(){
         }
 
         profile=refreshResult.profile;
-
       }catch(error){
         console.error("Otomatik profil oluşturma hatası:",error);
         showMessage(
@@ -451,14 +490,10 @@ async function loadProfile(){
     }
 
     const username=profile?.userName||user.name||"Kullanıcı";
-
     currentAvatar=profile?.avatar||"";
 
     document.getElementById("profile-name").textContent=username;
     document.getElementById("profile-email").textContent=user.email;
-    document.getElementById("profile-bio").textContent=
-      profile?.bio||"Henüz biyografi eklenmemiş.";
-
     document.getElementById("edit-username").value=username;
     document.getElementById("edit-bio").value=profile?.bio||"";
 
@@ -472,7 +507,6 @@ async function loadProfile(){
 
     if(currentAvatar){
       avatar.innerHTML="";
-
       const img=document.createElement("img");
       img.src=currentAvatar;
       img.alt="Profil fotoğrafı";
@@ -493,7 +527,6 @@ async function loadProfile(){
 
     document.getElementById("heading").textContent="Hesabın";
     document.getElementById("subtitle").textContent="Profilini düzenle.";
-
   }catch(error){
     console.error("Hesap yükleme hatası:",error);
     localStorage.removeItem("lv:user");
@@ -542,11 +575,7 @@ document.getElementById("save-profile").addEventListener("click",async()=>{
         file
       );
 
-      avatarUrl=storage.getFileView(
-        AVATAR_BUCKET,
-        uploaded.$id
-      );
-
+      avatarUrl=storage.getFileView(AVATAR_BUCKET,uploaded.$id);
       avatarUrl=String(avatarUrl);
     }
 
@@ -574,20 +603,15 @@ document.getElementById("save-profile").addEventListener("click",async()=>{
     await account.updateName(username);
 
     currentAvatar=avatarUrl;
-
     document.getElementById("profile-name").textContent=username;
-    document.getElementById("profile-bio").textContent=
-      bio||"Henüz biyografi eklenmemiş.";
 
     const avatar=document.getElementById("avatar");
 
     if(currentAvatar){
       avatar.innerHTML="";
-
       const img=document.createElement("img");
       img.src=currentAvatar;
       img.alt="Profil fotoğrafı";
-
       avatar.appendChild(img);
     }else{
       avatar.textContent=username.slice(0,2).toUpperCase();
@@ -601,14 +625,11 @@ document.getElementById("save-profile").addEventListener("click",async()=>{
     }));
 
     document.getElementById("avatar-input").value="";
-
     originalUsername=username;
     originalBio=bio;
 
     checkProfileChanges();
-
     showMessage("Profilin başarıyla güncellendi!");
-
   }catch(error){
     showMessage(error.message||"Profil kaydedilemedi.",true);
   }finally{
@@ -637,9 +658,7 @@ document.getElementById("logout-button").addEventListener("click",async()=>{
     document.getElementById("subtitle").textContent="LordVerse anime evrenine giriş yap.";
 
     showMessage("Başarıyla çıkış yaptın.");
-
     setMode("login");
-
   }catch(error){
     showMessage(error.message||"Çıkış yapılamadı.",true);
   }
@@ -655,9 +674,7 @@ async function checkVerification(){
     if(userId&&secret){
       try{
         await account.updateVerification(userId,secret);
-
         showMessage("E-posta adresin başarıyla doğrulandı! Şimdi giriş yapabilirsin.");
-
       }catch(error){
         showMessage(error.message||"Doğrulama başarısız. Bağlantının süresi dolmuş olabilir.",true);
       }
@@ -692,11 +709,8 @@ async function checkVerification(){
           );
 
           showMessage("Şifren başarıyla değiştirildi. Şimdi giriş yapabilirsin.");
-
           window.history.replaceState({},document.title,window.location.pathname);
-
           form.onsubmit=null;
-
         }catch(error){
           showMessage(error.message||"Şifre değiştirilemedi.",true);
         }
@@ -712,5 +726,9 @@ async function init(){
 
 init();
 </script>
+
+<!-- Anime favorileri ve izleme listesi -->
+<script src="library.js"></script>
+
 </body>
 </html>
