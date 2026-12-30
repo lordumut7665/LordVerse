@@ -1499,7 +1499,7 @@ video::-webkit-media-text-track-container {
   flex: 0 0 auto;
 }
 
-.favorite-rank {
+.favorite-rank {n
   position: absolute;
   top: 8px;
   left: 8px;
@@ -1511,4 +1511,44 @@ video::-webkit-media-text-track-container {
   font-size: 13px;
   font-weight: 800;
   pointer-events: none;
+}
+#favorites-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 16px;
+  overflow-x: auto;
+  align-items: flex-start;
+}
+
+#favorites-row .favorite-card-wrap {
+  position: relative;
+  flex: 0 0 160px;
+  width: 160px;
+  min-width: 160px;
+}
+
+#favorites-row .anime-card {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+#favorites-row .poster-wrap {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+}
+
+#favorites-row .poster-wrap img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+#favorites-row .favorite-rank {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 5;
 }
