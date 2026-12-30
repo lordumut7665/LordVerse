@@ -9,7 +9,6 @@ const startEpisodeParam = params.get("episode") || "";
 const startTimeParam = Number(params.get("time") || 0);
 
 const HISTORY_KEY = "lordverse-history";
-
 const API = "/api/anihub";
 
 const dom = {
@@ -67,6 +66,14 @@ function destroyPlayer() {
   }
 
   if (dom.player) {
+    const oldVideo = dom.player.querySelector("video");
+
+    if (oldVideo) {
+      oldVideo.pause();
+      oldVideo.removeAttribute("src");
+      oldVideo.load();
+    }
+
     dom.player.innerHTML = "";
   }
 }
@@ -104,7 +111,8 @@ function upsertHistory(episodeNumber, timeSec) {
 
 function getSavedProgress(episodeNumber) {
   const entry = getHistory().find(
-    x => x.id === animeId && Number(x.episode) === Number(episodeNumber)
+    x => x.id === animeId &&
+      Number(x.episode) === Number(episodeNumber)
   );
 
   return entry?.time || 0;
@@ -410,111 +418,97 @@ function attachVideo(streamUrl, subtitles, startAt = 0) {
     });
   }
 
-  function setStartTime() {
-    if (startAt > 0) {
-      try {
-        video.currentTime = startAt;
-      } catch {}
-    }
-
-    startPlayback();
-  }
-
   if (isHls && window.Hls && window.Hls.isSupported()) {
-    let usingProxy = false;
+    const hls = new window.Hls({
+      enableWorker: true,
+      lowLatencyMode: false,
+      maxBufferLength: 30,
+      maxMaxBufferLength: 60,
+      manifestLoadingTimeOut: 20000,
+      levelLoadingTimeOut: 20000,
+      fragLoadingTimeOut: 30000,
+      startLevel: -1,
+      xhrSetup(xhr) {
+        xhr.withCredentials = false;
+      }
+    });
 
-    function loadHls(source, proxyMode = false) {
+    hlsInstance = hls;
+
+    hls.attachMedia(video);
+
+    hls.on(window.Hls.Events.MEDIA_ATTACHED, () => {
       if (attemptId !== playbackAttempt) return;
 
-      if (hlsInstance) {
-        try {
-          hlsInstance.destroy();
-        } catch {}
-      }
+      setStatus("Video akışı yükleniyor...");
+      hls.loadSource(makeProxyUrl(streamUrl));
+    });
 
-      usingProxy = proxyMode;
+    hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+      if (attemptId !== playbackAttempt) return;
 
-      const hls = new window.Hls({
-        enableWorker: true,
-        lowLatencyMode: false,
-        maxBufferLength: 30,
-        maxMaxBufferLength: 60,
-        manifestLoadingTimeOut: 20000,
-        levelLoadingTimeOut: 20000,
-        fragLoadingTimeOut: 30000,
-        startLevel: -1
-      });
+      selectJapaneseAudio(hls);
 
-      hlsInstance = hls;
-
-      hls.attachMedia(video);
-
-      hls.on(window.Hls.Events.MEDIA_ATTACHED, () => {
-        hls.loadSource(source);
-      });
-
-      hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
-        if (attemptId !== playbackAttempt) return;
-
-        selectJapaneseAudio(hls);
-
-        if (startAt > 0) {
+      if (startAt > 0) {
+        video.addEventListener("loadedmetadata", () => {
           try {
             video.currentTime = startAt;
           } catch {}
-        }
+        }, { once: true });
+      }
 
-        startPlayback();
-        setStatus("Video hazır.");
-      });
+      startPlayback();
+      setStatus("Video hazır.");
+    });
 
-      hls.on(window.Hls.Events.AUDIO_TRACKS_UPDATED, () => {
-        selectJapaneseAudio(hls);
-      });
+    hls.on(window.Hls.Events.AUDIO_TRACKS_UPDATED, () => {
+      selectJapaneseAudio(hls);
+    });
 
-      hls.on(window.Hls.Events.ERROR, (_, data) => {
-        if (!data.fatal || attemptId !== playbackAttempt) return;
+    hls.on(window.Hls.Events.ERROR, (_, data) => {
+      if (!data.fatal || attemptId !== playbackAttempt) return;
 
-        if (!usingProxy) {
-          setStatus("Alternatif video bağlantısı deneniyor...");
+      const detail = data.details || data.type || "Bilinmeyen hata";
 
-          loadHls(makeProxyUrl(streamUrl), true);
-          return;
-        }
+      if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR) {
+        setStatus(`Video bağlantı hatası: ${detail}`);
+        return;
+      }
 
-        if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR) {
-          setStatus("Video bağlantısı kurulamadı. Tekrar deneniyor...");
-          hls.startLoad();
-          return;
-        }
+      if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
+        setStatus("Video biçimi onarılıyor...");
 
-        if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
-          setStatus("Video biçimi onarılıyor...");
+        try {
           hls.recoverMediaError();
-          return;
+        } catch {
+          setStatus(`Video çözümlenemedi: ${detail}`);
         }
 
-        setStatus("Video oynatılamadı. Akış bağlantısını kontrol et.");
-      });
-    }
+        return;
+      }
 
-    loadHls(streamUrl);
+      setStatus(`Video oynatılamadı: ${detail}`);
+    });
 
   } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-    video.src = streamUrl;
-    video.addEventListener("loadedmetadata", setStartTime, { once: true });
+    video.src = makeProxyUrl(streamUrl);
 
-    video.addEventListener("error", () => {
-      video.src = makeProxyUrl(streamUrl);
-      video.load();
+    video.addEventListener("loadedmetadata", () => {
+      if (startAt > 0) {
+        try {
+          video.currentTime = startAt;
+        } catch {}
+      }
+
+      startPlayback();
     }, { once: true });
 
-  } else {
-    video.src = streamUrl;
-
-    video.addEventListener("loadedmetadata", setStartTime, {
-      once: true
+    video.addEventListener("error", () => {
+      setStatus("HLS video bağlantısı yüklenemedi.");
     });
+
+  } else {
+    setStatus("Bu tarayıcı HLS video oynatmayı desteklemiyor.");
   }
 
   video.addEventListener("error", () => {
@@ -588,6 +582,7 @@ async function init() {
 
   if (dom.poster) {
     dom.poster.src = posterUrl(posterKey);
+
     dom.poster.onerror = function() {
       this.onerror = null;
       this.style.display = "none";
