@@ -6,82 +6,339 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#080810">
   <title>Profil | LordVerse</title>
+
   <style>
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
       min-height: 100vh;
-      background: #080810;
+      background:
+        radial-gradient(ellipse at top, #19102d 0%, #080810 48%);
       color: #fff;
       font-family: Arial, sans-serif;
     }
+
     header {
-      padding: 20px;
+      padding: 18px 22px;
       border-bottom: 1px solid #242431;
+      background: rgba(8,8,16,.85);
       display: flex;
       align-items: center;
       gap: 15px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(12px);
     }
+
     header a {
       color: white;
       text-decoration: none;
-      font-size: 20px;
+      font-size: 24px;
     }
-    header strong { font-size: 21px; }
+
+    header strong {
+      font-size: 21px;
+      letter-spacing: .5px;
+    }
+
     main {
-      width: min(600px, 92%);
-      margin: 45px auto;
-      text-align: center;
-      background: #11111c;
-      border: 1px solid #29293a;
-      border-radius: 18px;
-      padding: 35px 20px;
+      width: min(850px, 94%);
+      margin: 35px auto;
     }
+
+    .profile-card {
+      background: linear-gradient(145deg, #171323, #10101a);
+      border: 1px solid #302744;
+      border-radius: 22px;
+      padding: 32px 22px;
+      text-align: center;
+      box-shadow: 0 15px 50px #0005;
+    }
+
     #avatar {
-      width: 115px;
-      height: 115px;
+      width: 112px;
+      height: 112px;
       border-radius: 50%;
       object-fit: cover;
       background: #29293a;
-      border: 3px solid #7548ff;
+      border: 3px solid #8655ff;
+      box-shadow: 0 0 25px #7548ff35;
     }
+
     #name {
       font-size: 25px;
-      margin: 18px 0 10px;
+      margin: 17px 0 8px;
+      overflow-wrap: anywhere;
     }
+
     #bio {
-      color: #b9b9c8;
+      color: #aaa7bc;
       line-height: 1.6;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
+      max-width: 550px;
+      margin: 0 auto;
     }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      max-width: 420px;
+      margin: 25px auto 0;
+    }
+
+    .stat {
+      background: #1d192a;
+      border: 1px solid #342b49;
+      border-radius: 13px;
+      padding: 15px 10px;
+    }
+
+    .stat-number {
+      display: block;
+      color: #a987ff;
+      font-size: 25px;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+
+    .stat-label {
+      color: #aaa5bb;
+      font-size: 12px;
+    }
+
+    .library {
+      margin-top: 22px;
+      background: #11111c;
+      border: 1px solid #29293a;
+      border-radius: 19px;
+      padding: 20px;
+    }
+
+    .library-heading {
+      font-size: 19px;
+      margin: 0 0 18px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-bottom: 20px;
+    }
+
+    .tab {
+      border: 1px solid #302b40;
+      background: #191824;
+      color: #aaa6ba;
+      padding: 13px 8px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    .tab.active {
+      background: #7548ff;
+      color: white;
+      border-color: #906dff;
+      box-shadow: 0 5px 20px #7548ff30;
+    }
+
+    .anime-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 15px;
+    }
+
+    .anime-card {
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid #29283a;
+      background: #191824;
+      border-radius: 12px;
+      text-decoration: none;
+      color: white;
+      transition: transform .2s, border-color .2s;
+    }
+
+    .anime-card:hover {
+      transform: translateY(-4px);
+      border-color: #815aff;
+    }
+
+    .anime-card img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      object-fit: cover;
+      background: #252333;
+    }
+
+    .anime-title {
+      padding: 10px 8px;
+      font-size: 13px;
+      font-weight: bold;
+      line-height: 1.4;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+
+    .empty {
+      padding: 35px 10px;
+      text-align: center;
+      color: #858196;
+      font-size: 14px;
+      background: #171722;
+      border-radius: 12px;
+      border: 1px dashed #343044;
+    }
+
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+      margin-top: 22px;
+    }
+
+    .page-btn {
+      background: #211b32;
+      color: white;
+      border: 1px solid #44345f;
+      padding: 10px 16px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .page-btn:disabled {
+      opacity: .35;
+      cursor: not-allowed;
+    }
+
+    #pageInfo {
+      color: #aaa5bb;
+      font-size: 13px;
+    }
+
     #status {
       color: #aaa;
-      margin-top: 25px;
+      text-align: center;
+      margin: 20px 0;
+      font-size: 13px;
     }
+
     .back {
-      display: inline-block;
-      margin-top: 25px;
+      display: block;
+      width: fit-content;
+      margin: 25px auto 0;
       padding: 12px 22px;
       background: #7548ff;
       color: white;
       border-radius: 9px;
       text-decoration: none;
+      font-weight: bold;
+    }
+
+    @media (max-width: 520px) {
+      main {
+        margin: 20px auto;
+      }
+
+      .profile-card {
+        padding: 25px 15px;
+      }
+
+      .library {
+        padding: 14px;
+      }
+
+      .anime-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 11px;
+      }
+
+      .anime-title {
+        font-size: 12px;
+      }
     }
   </style>
 </head>
+
 <body>
+
   <header>
     <a href="javascript:history.back()">←</a>
     <strong>LordVerse</strong>
   </header>
 
   <main>
-    <img id="avatar" alt="Profil fotoğrafı">
-    <h1 id="name">Profil yükleniyor...</h1>
-    <p id="bio"></p>
-    <p id="status">Bilgiler getiriliyor...</p>
+
+    <section class="profile-card">
+      <img
+        id="avatar"
+        alt="Profil fotoğrafı"
+        src="https://placehold.co/200x200/29293a/ffffff?text=LV"
+      >
+
+      <h1 id="name">Profil yükleniyor...</h1>
+
+      <p id="bio"></p>
+
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-number" id="watchedCount">0</span>
+          <span class="stat-label">İzlenen anime</span>
+        </div>
+
+        <div class="stat">
+          <span class="stat-number" id="favoriteCount">0</span>
+          <span class="stat-label">Favori anime</span>
+        </div>
+      </div>
+    </section>
+
+    <p id="status">Profil bilgileri getiriliyor...</p>
+
+    <section class="library" id="librarySection" hidden>
+
+      <h2 class="library-heading">Anime Koleksiyonu</h2>
+
+      <div class="tabs">
+        <button class="tab active" id="watchedTab" type="button">
+          <span>✓</span> İzlediklerim
+        </button>
+
+        <button class="tab" id="favoritesTab" type="button">
+          <span>♥</span> Favorilerim
+        </button>
+      </div>
+
+      <div class="anime-grid" id="animeGrid"></div>
+
+      <div class="pagination" id="pagination" hidden>
+        <button class="page-btn" id="prevPage" type="button">
+          ← Önceki
+        </button>
+
+        <span id="pageInfo">1 / 1</span>
+
+        <button class="page-btn" id="nextPage" type="button">
+          Sonraki →
+        </button>
+      </div>
+
+    </section>
+
     <a class="back" href="index.html">Ana sayfa</a>
+
   </main>
 
   <script>
@@ -92,7 +349,156 @@
     const bio = document.getElementById("bio");
     const status = document.getElementById("status");
 
-    avatar.src = "https://placehold.co/200x200/29293a/ffffff?text=LV";
+    const librarySection = document.getElementById("librarySection");
+    const animeGrid = document.getElementById("animeGrid");
+
+    const watchedCount = document.getElementById("watchedCount");
+    const favoriteCount = document.getElementById("favoriteCount");
+
+    const watchedTab = document.getElementById("watchedTab");
+    const favoritesTab = document.getElementById("favoritesTab");
+
+    const pagination = document.getElementById("pagination");
+    const prevPage = document.getElementById("prevPage");
+    const nextPage = document.getElementById("nextPage");
+    const pageInfo = document.getElementById("pageInfo");
+
+    const PAGE_SIZE = 6;
+
+    let library = {
+      watched: [],
+      favorites: []
+    };
+
+    let activeTab = "watched";
+    let currentPage = 1;
+
+    function normalizeItems(items) {
+      if (!Array.isArray(items)) return [];
+
+      return items.filter(item =>
+        item &&
+        typeof item === "object" &&
+        (item.id || item.slug || item.title)
+      );
+    }
+
+    function getCurrentItems() {
+      return activeTab === "watched"
+        ? library.watched
+        : library.favorites;
+    }
+
+    function renderLibrary() {
+      const items = getCurrentItems();
+      const totalPages = Math.max(
+        1,
+        Math.ceil(items.length / PAGE_SIZE)
+      );
+
+      currentPage = Math.min(currentPage, totalPages);
+
+      const start = (currentPage - 1) * PAGE_SIZE;
+      const visibleItems = items.slice(start, start + PAGE_SIZE);
+
+      animeGrid.innerHTML = "";
+
+      watchedTab.classList.toggle(
+        "active",
+        activeTab === "watched"
+      );
+
+      favoritesTab.classList.toggle(
+        "active",
+        activeTab === "favorites"
+      );
+
+      if (!visibleItems.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.style.gridColumn = "1 / -1";
+        empty.textContent = activeTab === "watched"
+          ? "Bu kullanıcı henüz izlediği anime eklememiş."
+          : "Bu kullanıcının henüz favori animesi yok.";
+
+        animeGrid.appendChild(empty);
+      } else {
+        visibleItems.forEach(item => {
+          const card = document.createElement("a");
+          card.className = "anime-card";
+
+          const params = new URLSearchParams();
+
+          if (item.id) params.set("id", item.id);
+          if (item.slug) params.set("slug", item.slug);
+
+          params.set("title", item.title || "Anime");
+
+          if (item.poster) {
+            params.set("poster", item.poster);
+          }
+
+          card.href = "anime.html?" + params.toString();
+
+          const image = document.createElement("img");
+          image.alt = item.title || "Anime posteri";
+          image.loading = "lazy";
+          image.src = item.poster || "";
+
+          image.onerror = () => {
+            image.onerror = null;
+            image.src =
+              "https://placehold.co/300x400/252333/ffffff?text=LordVerse";
+          };
+
+          const title = document.createElement("div");
+          title.className = "anime-title";
+          title.textContent = item.title || "İsimsiz anime";
+
+          card.appendChild(image);
+          card.appendChild(title);
+          animeGrid.appendChild(card);
+        });
+      }
+
+      pagination.hidden = items.length <= PAGE_SIZE;
+
+      pageInfo.textContent =
+        currentPage + " / " + totalPages;
+
+      prevPage.disabled = currentPage <= 1;
+      nextPage.disabled = currentPage >= totalPages;
+    }
+
+    watchedTab.addEventListener("click", () => {
+      activeTab = "watched";
+      currentPage = 1;
+      renderLibrary();
+    });
+
+    favoritesTab.addEventListener("click", () => {
+      activeTab = "favorites";
+      currentPage = 1;
+      renderLibrary();
+    });
+
+    prevPage.addEventListener("click", () => {
+      if (currentPage > 1) {
+        currentPage--;
+        renderLibrary();
+      }
+    });
+
+    nextPage.addEventListener("click", () => {
+      const totalPages = Math.ceil(
+        getCurrentItems().length / PAGE_SIZE
+      );
+
+      if (currentPage < totalPages) {
+        currentPage++;
+        renderLibrary();
+      }
+    });
 
     async function loadProfile() {
       if (!userId) {
@@ -107,32 +513,57 @@
           { cache: "no-store" }
         );
 
-        if (!response.ok) throw new Error("Profil alınamadı.");
+        if (!response.ok) {
+          throw new Error("Profil alınamadı.");
+        }
 
         const data = await response.json();
         const profile = data.profile;
 
         if (!profile) {
           name.textContent = "Profil bulunamadı";
-          status.textContent = "Bu kullanıcının profili henüz oluşturulmamış.";
+          status.textContent =
+            "Bu kullanıcının profili henüz oluşturulmamış.";
           return;
         }
 
-        name.textContent = profile.userName || "İsimsiz kullanıcı";
-        bio.textContent = profile.bio || "Henüz biyografi eklenmemiş.";
+        name.textContent =
+          profile.userName || "İsimsiz kullanıcı";
+
+        bio.textContent =
+          profile.bio || "Henüz biyografi eklenmemiş.";
 
         if (profile.avatar) {
           avatar.src = profile.avatar;
         }
 
+        const savedLibrary = profile.library || {};
+
+        library = {
+          watched: normalizeItems(savedLibrary.watched),
+          favorites: normalizeItems(savedLibrary.favorites)
+        };
+
+        watchedCount.textContent = library.watched.length;
+        favoriteCount.textContent = library.favorites.length;
+
+        librarySection.hidden = false;
         status.textContent = "";
+
+        renderLibrary();
+
       } catch (error) {
+        console.error("Profil yükleme hatası:", error);
+
         name.textContent = "Bir hata oluştu";
-        status.textContent = "Profil bilgileri yüklenemedi. Daha sonra tekrar dene.";
+
+        status.textContent =
+          "Profil bilgileri yüklenemedi. Daha sonra tekrar dene.";
       }
     }
 
     loadProfile();
   </script>
+
 </body>
 </html>
