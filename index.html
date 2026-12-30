@@ -1,1 +1,170 @@
 
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080810">
+  <meta name="description" content="LordVerse - Anime dünyasını keşfet. En sevdiğin animeleri bul, takip et ve izlemeye devam et.">
+
+  <title>LordVerse — Anime Evreni</title>
+
+  <link rel="preconnect" href="https://cdn.anihub.com.tr" crossorigin>
+  <link rel="preconnect" href="https://graphql.anilist.co" crossorigin>
+  <link rel="preconnect" href="https://lordverse-nine.vercel.app" crossorigin>
+
+  <link rel="dns-prefetch" href="//cdn.anihub.com.tr">
+  <link rel="dns-prefetch" href="//graphql.anilist.co">
+  <link rel="dns-prefetch" href="//lordverse-nine.vercel.app">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <header class="navbar">
+    <a href="index.html" class="logo">
+      LORD<span>VERSE</span>
+    </a>
+
+    <nav class="main-nav">
+      <a href="index.html" class="nav-active">Ana Sayfa</a>
+      <a href="#anime-section">Animeler</a>
+      <a href="#favorites-section">En Beğenilenler</a>
+    </nav>
+
+    <form id="search-form" class="search-form">
+      <input
+        type="search"
+        id="search-input"
+        placeholder="Anime ara..."
+        autocomplete="off"
+        aria-label="Anime ara"
+      >
+      <button type="submit" aria-label="Ara">⌕</button>
+    </form>
+
+    <div id="nav-account">
+      <a href="account.html" class="login-link">Giriş Yap</a>
+    </div>
+  </header>
+
+  <main>
+
+    <section class="hero">
+      <div class="hero-overlay"></div>
+
+      <div class="hero-content">
+        <span class="tag">LORDVERSE ANİME EVRENİ</span>
+
+        <h1>
+          KENDİ<br>
+          <span>EVRENİNİ</span><br>
+          KEŞFET.
+        </h1>
+
+        <p>
+          Sevdiğin animeleri keşfet, yeni dünyalara yolculuk et
+          ve kaldığın yerden izlemeye devam et.
+        </p>
+
+        <div class="hero-actions">
+          <a href="#anime-section" class="btn hero-btn">
+            Animeleri Keşfet
+          </a>
+
+          <a href="account.html" class="hero-secondary">
+            Hesap Oluştur
+          </a>
+        </div>
+
+        <div class="hero-stats">
+          <div>
+            <strong>∞</strong>
+            <span>Anime dünyası</span>
+          </div>
+
+          <div>
+            <strong>HD</strong>
+            <span>İzleme deneyimi</span>
+          </div>
+
+          <div>
+            <strong>LV</strong>
+            <span>LordVerse</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-decoration">
+        <div class="hero-orbit orbit-one"></div>
+        <div class="hero-orbit orbit-two"></div>
+        <div class="hero-symbol">LV</div>
+      </div>
+    </section>
+
+    <!-- İZLEMEYE DEVAM ET -->
+    <section class="section" id="history-section" hidden>
+      <div class="section-head">
+        <div>
+          <span class="section-eyebrow">KALDIĞIN YERDEN</span>
+          <h2>İzlemeye Devam Et</h2>
+        </div>
+      </div>
+
+      <div id="history-row" class="row"></div>
+    </section>
+
+    <!-- EN BEĞENİLENLER -->
+    <section class="section" id="favorites-section">
+      <div class="section-head">
+        <div>
+          <span class="section-eyebrow">ANİME DÜNYASININ FAVORİLERİ</span>
+          <h2>En Beğenilenler</h2>
+        </div>
+
+        <span class="section-side-label">TOP 10</span>
+      </div>
+
+      <div id="favorites-row" class="row">
+        <p class="loading">
+          En beğenilen animeler yükleniyor...
+        </p>
+      </div>
+    </section>
+
+    <!-- TÜM ANİMELER -->
+    <section class="section" id="anime-section">
+      <div class="section-head">
+        <div>
+          <span class="section-eyebrow">ANİME ARŞİVİ</span>
+          <h2 id="section-title">Tümü</h2>
+        </div>
+
+        <span class="section-side-label">
+          LORDVERSE COLLECTION
+        </span>
+      </div>
+
+      <div id="anime-row" class="row">
+        <p class="loading">Animeler yükleniyor...</p>
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <a href="index.html" class="logo">
+      LORD<span>VERSE</span>
+    </a>
+
+    <p>Anime evreninin yeni adresi.</p>
+
+    <span>© 2026 LordVerse. Tüm hakları saklıdır.</span>
+  </footer>
+
+  <script src="script.js" defer></script>
+
+</body>
+</html>
