@@ -94,6 +94,7 @@ export default async function handler(req, res) {
 
       const comments = uniqueRows.map(d => ({
         id: d.$id,
+        userId: d.userId || "",
         name: d.userName || "Misafir",
         email: "",
         avatar: "",
