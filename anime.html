@@ -93,32 +93,40 @@
       <p class="episode-note" id="episodes-status"></p>
     </section>
 
-    <section class="comments-section" id="comments">
-      <div class="comments-heading">
-        <div>
-          <span class="watch-eyebrow">TOPLULUK</span>
-          <h2>Yorumlar</h2>
-        </div>
-      </div>
-
-      <form class="comment-form" id="comment-form">
-        <textarea id="comment-input" placeholder="Bu anime hakkında yorum yaz..."></textarea>
-        <div class="comment-form-bottom">
-          <span>Yorumlar herkese açık</span>
-          <button type="submit">Gönder</button>
-        </div>
-      </form>
-
-      <div class="comments-list" id="comment-list">
-        <p class="empty">Henüz yorum yok. İlk yorumu sen yaz!</p>
-      </div>
-    </section>
-
   </main>
 
   <footer>
     <p>© 2026 LordVerse</p>
   </footer>
+
+  <!-- Yorumlar yüzen buton -->
+  <button type="button" class="comments-fab" id="comments-fab">
+    💬 <span id="comments-count">0</span>
+  </button>
+
+  <!-- Yorumlar modal panel -->
+  <div class="comments-modal" id="comments-modal" aria-hidden="true">
+    <div class="comments-modal-backdrop" id="comments-backdrop"></div>
+    <div class="comments-modal-panel" role="dialog" aria-modal="true" aria-label="Yorumlar">
+      <div class="comments-modal-handle"></div>
+      <div class="comments-modal-head">
+        <div>
+          <h2>Yorumlar</h2>
+          <span class="comments-modal-count" id="comments-modal-count">0 yorum</span>
+        </div>
+        <button type="button" class="comments-modal-close" id="comments-close" aria-label="Kapat">✕</button>
+      </div>
+
+      <div class="comments-list" id="comment-list">
+        <p class="empty">Henüz yorum yok. İlk yorumu sen yaz!</p>
+      </div>
+
+      <form class="comment-form comment-form-fixed" id="comment-form">
+        <textarea id="comment-input" rows="1" placeholder="Bir yorum yazın..."></textarea>
+        <button type="submit" aria-label="Gönder">➤</button>
+      </form>
+    </div>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
   <script src="anime.js"></script>
