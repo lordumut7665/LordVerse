@@ -27,7 +27,13 @@ const dom = {
   fullscreen: document.getElementById("fullscreen-btn"),
   commentForm: document.getElementById("comment-form"),
   commentInput: document.getElementById("comment-input"),
-  commentList: document.getElementById("comment-list")
+  commentList: document.getElementById("comment-list"),
+  commentsFab: document.getElementById("comments-fab"),
+  commentsCount: document.getElementById("comments-count"),
+  commentsModal: document.getElementById("comments-modal"),
+  commentsBackdrop: document.getElementById("comments-backdrop"),
+  commentsClose: document.getElementById("comments-close"),
+  commentsModalCount: document.getElementById("comments-modal-count")
 };
 
 let hlsInstance = null;
@@ -38,6 +44,7 @@ let currentSeasonIndex = 0;
 let currentSize = "normal";
 let currentRatio = "16/9";
 let isChangingEpisode = false;
+let commentsLoaded = false;
 
 function posterUrl(key) {
   if (!key) return "";
@@ -49,14 +56,8 @@ function setStatus(message) {
 }
 
 function destroyPlayer() {
-  if (saveTimer) {
-    clearTimeout(saveTimer);
-    saveTimer = null;
-  }
-  if (hlsInstance) {
-    try { hlsInstance.destroy(); } catch {}
-    hlsInstance = null;
-  }
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+  if (hlsInstance) { try { hlsInstance.destroy(); } catch {} hlsInstance = null; }
   if (dom.player) dom.player.innerHTML = "";
   if (dom.subtitleBox) dom.subtitleBox.hidden = true;
 }
@@ -94,9 +95,7 @@ function extractEpisodesFromSeason(seasonObj) {
   if (Array.isArray(seasonObj.bolumler)) return seasonObj.bolumler;
   for (const key of Object.keys(seasonObj)) {
     const val = seasonObj[key];
-    if (Array.isArray(val) && val.length > 0 && val[0] && typeof val[0] === "object" && ("id" in val[0] || "number" in val[0] || "bolumNumarasi" in val[0])) {
-      return val;
-    }
+    if (Array.isArray(val) && val.length > 0 && val[0] && typeof val[0] === "object" && ("id" in val[0] || "number" in val[0] || "bolumNumarasi" in val[0])) return val;
   }
   return [];
 }
@@ -178,8 +177,7 @@ function renderSeasonBar() {
   dom.seasonBar.hidden = false;
   dom.seasonBar.innerHTML = allSeasons.map((season, index) => `
     <button type="button" class="season-btn${index === currentSeasonIndex ? " active" : ""}" data-index="${index}">
-      ${season.label}
-      <span>${season.episodes.length}</span>
+      ${season.label} <span>${season.episodes.length}</span>
     </button>
   `).join("");
 }
@@ -200,9 +198,7 @@ function renderEpisodes(episodes) {
     btn.disabled = !ep.isPlayable;
     if (currentEpisode && currentEpisode.id === ep.id) btn.classList.add("active");
     const saved = getSavedProgress(ep.number);
-    const progress = saved
-      ? `<span class="ep-progress">İzleme: ${Math.floor(saved / 60)}:${String(Math.floor(saved % 60)).padStart(2, "0")}</span>`
-      : "";
+    const progress = saved ? `<span class="ep-progress">İzleme: ${Math.floor(saved / 60)}:${String(Math.floor(saved % 60)).padStart(2, "0")}</span>` : "";
     btn.innerHTML = `<span class="ep-num">${ep.number}.</span><span class="ep-title">${ep.title}</span>${progress}`;
     btn.addEventListener("click", () => playEpisode(ep));
     frag.appendChild(btn);
@@ -237,8 +233,7 @@ function selectJapaneseAudio(hls) {
     const lang = (track.lang || "").toLowerCase();
     const name = (track.name || "").toLowerCase();
     return lang === "ja" || lang.startsWith("ja-") || lang === "jp" ||
-           name.includes("japanese") || name.includes("japon") ||
-           name === "audio_1";
+           name.includes("japanese") || name.includes("japon") || name === "audio_1";
   });
   if (ja && hls.audioTrack !== ja.id) hls.audioTrack = ja.id;
 }
@@ -246,11 +241,7 @@ function selectJapaneseAudio(hls) {
 function applyPlayerSize(size) {
   currentSize = size;
   if (dom.player) dom.player.dataset.size = size;
-  if (dom.sizeBar) {
-    dom.sizeBar.querySelectorAll("button").forEach(btn => {
-      btn.classList.toggle("active", btn.dataset.size === size);
-    });
-  }
+  if (dom.sizeBar) dom.sizeBar.querySelectorAll("button").forEach(btn => btn.classList.toggle("active", btn.dataset.size === size));
 }
 
 function applyPlayerRatio(ratio) {
@@ -259,17 +250,10 @@ function applyPlayerRatio(ratio) {
     dom.player.dataset.ratio = ratio;
     if (ratio === "original") {
       const video = dom.player.querySelector("video");
-      if (video) {
-        video.style.aspectRatio = "auto";
-        video.style.objectFit = "contain";
-      }
+      if (video) { video.style.aspectRatio = "auto"; video.style.objectFit = "contain"; }
     }
   }
-  if (dom.ratioBar) {
-    dom.ratioBar.querySelectorAll("button").forEach(btn => {
-      btn.classList.toggle("active", btn.dataset.ratio === ratio);
-    });
-  }
+  if (dom.ratioBar) dom.ratioBar.querySelectorAll("button").forEach(btn => btn.classList.toggle("active", btn.dataset.ratio === ratio));
 }
 
 function attachVideo(streamUrl, subtitles, startAt = 0) {
@@ -304,7 +288,6 @@ function attachVideo(streamUrl, subtitles, startAt = 0) {
   }
 
   const proxyUrl = `/api/anihub?action=stream&url=${encodeURIComponent(streamUrl)}`;
-
   if (streamUrl.includes(".m3u8") && window.Hls && window.Hls.isSupported()) {
     hlsInstance = new Hls({ maxBufferLength: 30 });
     hlsInstance.loadSource(proxyUrl);
@@ -317,18 +300,14 @@ function attachVideo(streamUrl, subtitles, startAt = 0) {
     hlsInstance.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => selectJapaneseAudio(hlsInstance));
     hlsInstance.on(Hls.Events.AUDIO_TRACK_SWITCHED, (_, data) => {
       const track = (hlsInstance.audioTracks || []).find(item => item.id === data.id);
-      if ((track?.lang || "").toLowerCase().startsWith("en")) {
-        setTimeout(() => { if (hlsInstance) selectJapaneseAudio(hlsInstance); }, 100);
-      }
+      if ((track?.lang || "").toLowerCase().startsWith("en")) setTimeout(() => { if (hlsInstance) selectJapaneseAudio(hlsInstance); }, 100);
     });
     hlsInstance.on(Hls.Events.ERROR, (_, data) => {
       if (data.fatal) setStatus(`HLS hatası: ${data.type}`);
     });
   } else {
     video.src = proxyUrl;
-    if (startAt > 0) {
-      video.addEventListener("loadedmetadata", () => { try { video.currentTime = startAt; } catch {} }, { once: true });
-    }
+    if (startAt > 0) video.addEventListener("loadedmetadata", () => { try { video.currentTime = startAt; } catch {} }, { once: true });
     video.play().catch(() => {});
   }
 
@@ -339,16 +318,13 @@ function attachVideo(streamUrl, subtitles, startAt = 0) {
       if (currentEpisode) upsertHistory(currentEpisode.number, video.currentTime);
     }, 3000);
   });
-
   video.addEventListener("ended", () => {
     if (dom.autoNext?.checked) goToRelativeEpisode(1);
     else setStatus("Bölüm tamamlandı.");
   });
-
   video.addEventListener("loadedmetadata", () => {
     if (currentRatio === "original") video.style.aspectRatio = "auto";
   });
-
   video.addEventListener("error", () => {
     setStatus("Video yüklenirken bir hata oluştu.");
   });
@@ -417,6 +393,9 @@ function toggleFullscreen() {
   } else {
     document.exitFullscreen?.();
   }
+}function updateCommentsCount(count) {
+  if (dom.commentsCount) dom.commentsCount.textContent = String(count);
+  if (dom.commentsModalCount) dom.commentsModalCount.textContent = `${count} yorum`;
 }
 
 function renderCommentItem(c) {
@@ -426,14 +405,12 @@ function renderCommentItem(c) {
     : `<span class="avatar sm">${initial}</span>`;
   const date = new Date(c.createdAt || Date.now());
   const timeStr = date.toLocaleString("tr-TR", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-  const ep = c.episode ? `<span class="comment-ep">${c.episode}. Bölüm</span>` : "";
   return `
     <div class="comment-item">
       ${avatar}
       <div class="comment-body">
         <div class="comment-head">
           <span class="comment-name">${c.name || "Misafir"}</span>
-          ${ep}
           <span class="comment-time">${timeStr}</span>
         </div>
         <div class="comment-text">${String(c.text || "").replace(/[<>&]/g, ch => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[ch]))}</div>
@@ -450,20 +427,42 @@ async function loadComments() {
     const json = await res.json();
     if (json.disabled) {
       dom.commentList.innerHTML = '<p class="empty">Yorumlar şu an kullanılamıyor.</p>';
+      updateCommentsCount(0);
       return;
     }
     const list = json.comments || [];
+    updateCommentsCount(list.length);
     dom.commentList.innerHTML = list.length
       ? list.map(renderCommentItem).join("")
       : '<p class="empty">Henüz yorum yok. İlk yorumu sen yaz!</p>';
+    commentsLoaded = true;
   } catch (err) {
     dom.commentList.innerHTML = `<p class="empty">Yorumlar yüklenemedi: ${err.message}</p>`;
   }
 }
 
-function bindCommentForm() {
-  if (!dom.commentForm) return;
-  dom.commentForm.addEventListener("submit", async e => {
+function openComments() {
+  if (!dom.commentsModal) return;
+  dom.commentsModal.classList.add("open");
+  dom.commentsModal.setAttribute("aria-hidden", "false");
+  document.body.classList.add("modal-open");
+  if (!commentsLoaded) loadComments();
+}
+
+function closeComments() {
+  if (!dom.commentsModal) return;
+  dom.commentsModal.classList.remove("open");
+  dom.commentsModal.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("modal-open");
+}
+
+function bindComments() {
+  dom.commentsFab?.addEventListener("click", openComments);
+  dom.commentsClose?.addEventListener("click", closeComments);
+  dom.commentsBackdrop?.addEventListener("click", closeComments);
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeComments(); });
+
+  dom.commentForm?.addEventListener("submit", async e => {
     e.preventDefault();
     const text = (dom.commentInput?.value || "").trim();
     if (!text) return;
@@ -518,9 +517,7 @@ function bindControls() {
   });
 
   document.addEventListener("fullscreenchange", () => {
-    if (dom.fullscreen) {
-      dom.fullscreen.textContent = document.fullscreenElement ? "⛶ Tam ekrandan çık" : "⛶ Tam ekran";
-    }
+    if (dom.fullscreen) dom.fullscreen.textContent = document.fullscreenElement ? "⛶ Tam ekrandan çık" : "⛶ Tam ekran";
   });
 
   document.addEventListener("keydown", event => {
@@ -542,8 +539,7 @@ async function init() {
   document.title = `${animeTitle} — LordVerse`;
 
   bindControls();
-  bindCommentForm();
-  loadComments();
+  bindComments();
 
   try {
     allSeasons = await fetchSeasonData();
@@ -569,6 +565,8 @@ async function init() {
     if (dom.episodeList) dom.episodeList.innerHTML = `<p class="empty">Bölümler yüklenemedi: ${err.message}</p>`;
     if (dom.episodeCount) dom.episodeCount.textContent = "Bölümler yüklenemedi";
   }
+
+  loadComments();
 }
 
 init();
